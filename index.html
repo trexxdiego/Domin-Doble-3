@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doble Tres</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;color:#fff;text-align:center;padding:8px;background:radial-gradient(circle at top,#1b6b45,#08291b) fixed}
+button,select,input{font:inherit;border-radius:10px;border:0;padding:10px}
+button{background:#ffd43b;color:#222;font-weight:700}
+.fila-jug{display:flex;gap:8px;margin:8px 0;justify-content:center;align-items:center}
+.fila-jug input[type=text]{width:45%}
+.fila-jug input[type=file]{width:45%;font-size:12px}
+#marcador{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.jug{background:#0004;border-radius:10px;padding:6px;font-size:13px}
+.jug.turno{outline:3px solid #ffd43b}
+.jug img{width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle}
+.titulo{margin:4px 0 8px;font-size:20px;color:#ffd43b;letter-spacing:1px}
+#zona{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+#mesa{position:relative;overflow:hidden;width:100%;height:440px;background:#198754;border-radius:16px;border:6px solid #8b5a2b;box-shadow:inset 0 0 30px #0008,0 6px 14px #0006}
+#lienzo{position:absolute;left:50%;top:50%}
+#lienzo .ficha{position:absolute;transform:translate(-50%,-50%);box-shadow:0 2px 4px #0007}
+.centro{filter:drop-shadow(0 0 8px #ffd43b)}
+#tabla{width:100%;font-size:13px;border-collapse:collapse;background:#0004;border-radius:10px}
+#tabla th,#tabla td{padding:3px;border-bottom:1px solid #fff3}
+#tabla tfoot td{font-weight:700;color:#ffd43b}
+.ficha{display:inline-flex;flex-direction:column;background:#fffdf5;border-radius:6px;padding:2px;border:0}
+.ficha.acostada{flex-direction:row}
+.mitad{display:grid;grid-template-columns:repeat(3,9px);grid-template-rows:repeat(3,9px)}
+.mitad+.mitad{border-top:2px solid #333}
+.ficha.acostada .mitad+.mitad{border-top:0;border-left:2px solid #333}
+.mitad i{width:7px;height:7px;border-radius:50%;margin:1px}
+.mitad i.p{background:#111}
+.mitad.n1 i.p{background:#74c0fc}
+.mitad.n2 i.p{background:#087f23}
+.mitad.n3 i.p{background:#ff6b6b}
+.mitad.n4 i.p{background:#868e96}
+.mitad.n5 i.p{background:#0b3d91}
+.mitad.n6 i.p{background:#ffd43b;box-shadow:0 0 0 1px #8a6d00}
+#mano{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
+#mano .ficha:disabled{opacity:.4}
+#mano .ficha:not(:disabled){box-shadow:0 0 0 3px #ffd43b;transform:translateY(-4px)}
+#aviso button{margin:4px}
+.oculto{display:none!important}
+
+button,select,input[type=text]{background:#ffffff1f;color:#fff;border:1px solid #ffffff40;border-radius:999px}
+button{background:linear-gradient(135deg,#ffd43b,#ff922b);color:#1b1b1b;border:0;box-shadow:0 4px 12px #0006;padding:11px 20px}
+button:active{transform:scale(.95)}
+button.ficha{background:#fffdf5;border-radius:6px;padding:2px;box-shadow:none}
+select option{color:#000}
+input::placeholder{color:#fff9}
+.fila-jug input[type=text]{width:55%}
+.foto{width:54px;height:54px;border-radius:50%;border:3px solid;display:flex;align-items:center;justify-content:center;font-size:22px;background:#0004 center/cover;flex:none}
+input[type=color]{width:38px;height:38px;border:0;padding:0;background:none;flex:none}
+#tablero{position:relative}
+#marcador{display:block;position:absolute;inset:10px;pointer-events:none;z-index:2}
+.jug{position:absolute;display:flex;flex-direction:column;align-items:center;background:none;padding:0;width:90px;font-size:11px;text-shadow:0 1px 3px #000}
+.jug.turno{outline:0}
+.jug.turno .foto{box-shadow:0 0 0 4px #ffd43b,0 0 16px #ffd43b}
+.jug:nth-child(1){top:0;left:0}.jug:nth-child(2){top:0;right:0}
+.jug:nth-child(3){bottom:0;right:0}.jug:nth-child(4){bottom:0;left:0}
+#engrane{position:fixed;top:8px;right:8px;z-index:5;padding:8px 12px}
+#ajustes{position:fixed;inset:0;background:#000b;z-index:10;display:flex;align-items:center;justify-content:center}
+.panel{background:#173d2c;border-radius:20px;padding:20px;width:85%;display:flex;flex-direction:column;gap:14px;align-items:center}
+.barra{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.modal{position:fixed;inset:0;background:#000b;z-index:10;display:flex;align-items:center;justify-content:center}
+button:not(.ficha){background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);font-weight:600}
+.arriba button{padding:6px 14px;font-size:13px}
+#tabla{display:flex;gap:6px;justify-content:center;margin:8px 0}
+.pt{flex:1;min-width:0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:4px 2px;font-size:11px;line-height:1.3;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.pt b{display:block;font-size:17px}
+.pt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:2px solid}
+.pt small{opacity:.7}
+button:not(.ficha),select,input[type=text],label.foto,input[type=color]{background-color:rgba(255,255,255,.12);box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -1px 2px rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(12px) saturate(170%);backdrop-filter:blur(12px) saturate(170%)}
+input[type=color]{width:40px;height:40px;border-radius:50%;padding:5px;border:1px solid rgba(255,255,255,.35)}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.panel{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%)}
+label.foto svg{width:28px;height:28px}
+.marca{display:flex;width:max-content;max-width:100%;margin:6px auto 10px;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:linear-gradient(120deg,rgba(255,107,107,.3),rgba(255,212,59,.22),rgba(116,192,252,.3),rgba(204,93,232,.3));border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 1px 2px rgba(255,255,255,.5),0 6px 18px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.marca b{font-size:22px;letter-spacing:1px;background:linear-gradient(90deg,#ffa8a8,#ffe066,#a5d8ff,#eebefa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.marca small{font-size:10px;opacity:.7}
+.marca svg{width:22px;height:42px;flex:none}
+.ficha,button.ficha{background:linear-gradient(145deg,#fff 0%,#fff 55%,#e9eef5 100%);border-radius:7px;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px #0002}
+#lienzo .ficha{box-shadow:inset 0 -2px 3px #0002,0 3px 0 #b9bec7,0 6px 9px #0008}
+#mano .ficha{box-shadow:inset 0 -2px 3px #0002,0 4px 0 #b9bec7,0 7px 10px #0007}
+#mano .ficha:not(:disabled){box-shadow:0 0 0 3px #ffd43b,0 4px 0 3px #b9bec7,0 0 16px #fff}
+#mano .ficha:disabled{opacity:.55}
+.mitad i.p{box-shadow:inset 0 1px 2px #0009,0 1px 0 #fff}
+body.clasica .mitad i.p{background:#111}
+#reparto{position:absolute;inset:0;z-index:4;overflow:hidden;border-radius:16px}
+#reparto i{position:absolute;left:50%;top:50%;width:26px;height:50px;margin:-25px -13px;border-radius:6px;background:linear-gradient(145deg,#fff,#dfe6ee);box-shadow:0 3px 0 #b9bec7,0 6px 8px #0007}
+#bloqueo{position:fixed;inset:0;z-index:20}
+.minis{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;width:82px;margin-top:2px}
+.minis i{width:9px;height:17px;border-radius:2px;background:linear-gradient(145deg,#fff,#dfe6ee);box-shadow:0 2px 0 #b9bec7,0 3px 4px #0007;position:relative}
+.minis i::after{content:"";position:absolute;left:1px;right:1px;top:8px;height:1px;background:#0006}
+#cartel{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:3;width:max-content;max-width:80%;padding:8px 16px;border-radius:18px;font-size:14px;pointer-events:none;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+</style>
+</head>
+<body>
+
+<button id="engrane">⚙️</button>
+<div id="ajustes" class="oculto"><div class="panel">
+  <h3>Ajustes</h3>
+  <label>Color del tablero <input type="color" id="colorMesa" value="#198754"></label>
+  <label>Velocidad de las fichas <select id="velocidad"><option value="900">Lenta</option><option value="500" selected>Normal</option><option value="220">Rápida</option></select></label>
+  <label>Tipo de ficha <select id="tipoFicha"><option value="color">De colores</option><option value="clasica">Clásica</option></select></label>
+  <button id="cerrar">Listo</button>
+</div></div>
+
+<div id="salaOnline" class="modal oculto"><div class="panel">
+  <h3>Jugar online</h3>
+  <p>Próximamente: aquí crearás una sala y tus amigos entrarán con un código.</p>
+  <button id="cerrarOnline">Volver</button>
+</div></div>
+<div id="confirmar" class="modal oculto"><div class="panel">
+  <p id="pregunta"></p>
+  <div class="barra"><button id="si">Sí</button><button id="no">Cancelar</button></div>
+</div></div>
+
+<div id="inicio">
+  <h1 class="marca"><svg viewBox="0 0 22 42" aria-hidden="true"><rect x="1" y="1" width="20" height="40" rx="5" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.75)"/><path d="M4 21H18" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/><g fill="#ff8787" fill-opacity=".9"><circle cx="6" cy="6" r="2.3"/><circle cx="11" cy="11" r="2.3"/><circle cx="16" cy="16" r="2.3"/><circle cx="6" cy="26" r="2.3"/><circle cx="11" cy="31" r="2.3"/><circle cx="16" cy="36" r="2.3"/></g></svg><b>DOBLE TRES</b></h1>
+  <p>¿Cuántos juegan?</p>
+  <select id="cuantos"><option>2</option><option>3</option><option selected>4</option></select>
+  <div id="nombres"></div>
+  <div class="barra"><button id="empezar">Empezar</button><button id="online">🌐 Jugar online</button></div>
+</div>
+
+<div id="juego" class="oculto">
+  <h2 class="marca"><svg viewBox="0 0 22 42" aria-hidden="true"><rect x="1" y="1" width="20" height="40" rx="5" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.75)"/><path d="M4 21H18" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/><g fill="#ff8787" fill-opacity=".9"><circle cx="6" cy="6" r="2.3"/><circle cx="11" cy="11" r="2.3"/><circle cx="16" cy="16" r="2.3"/><circle cx="6" cy="26" r="2.3"/><circle cx="11" cy="31" r="2.3"/><circle cx="16" cy="36" r="2.3"/></g></svg><b>DOBLE TRES</b><small>Beta 11</small></h2>
+  <div class="barra arriba"><button id="reiniciar">🔄 Reiniciar</button><button id="salir">🏠 Inicio</button></div>
+  <div id="tabla"></div>
+  <div id="zona">
+    <div id="tablero"><div id="mesa"></div><div id="marcador"></div></div>
+    
+  </div>
+  <p id="aviso"></p>
+  <button id="ver" class="oculto">Ver mis fichas</button>
+  <div id="mano"></div>
+  <button id="pasar" class="oculto">Paso</button>
+  <button id="seguir" class="oculto">Continuar</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const PIPS = [[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+const LADOS = ['Arriba', 'Derecha', 'Abajo', 'Izquierda'];
+let jugadores = [], mesa = [], turno = 0, pases = 0, fin = false;
+let escalaActual = 1;
+let nueva = null; // última ficha tirada y sonido
+$('engrane').onclick = () => $('ajustes').classList.remove('oculto');
+$('cerrar').onclick = () => $('ajustes').classList.add('oculto');
+$('tipoFicha').onchange = e => document.body.classList.toggle('clasica', e.target.value === 'clasica');
+
+// Revuelve las fichas boca abajo y las reparte a cada esquina
+let relojReparto = null;
+function quitarReparto() {
+  clearTimeout(relojReparto);
+  ['reparto', 'bloqueo'].forEach(id => $(id) && $(id).remove());
+}
+function animarReparto() {
+  quitarReparto();
+  if (!Element.prototype.animate) return;
+  const capa = document.createElement('div'), bloqueo = document.createElement('div');
+  capa.id = 'reparto';
+  bloqueo.id = 'bloqueo';
+  $('tablero').append(capa);
+  document.body.append(bloqueo);
+  $('tablero').scrollIntoView({ block: 'center' });
+  const ms = +$('velocidad').value;
+  const revolver = ms * 2.4, paso = ms / 9;
+  const ancho = capa.clientWidth / 2 - 45, alto = capa.clientHeight / 2 - 45;
+  const total = jugadores.length === 3 ? 27 : 28;
+  const lugar = () => `translate(${Math.random() * 180 - 90}px,${Math.random() * 180 - 90}px) rotate(${Math.random() * 360}deg)`;
+  for (let i = 0; i < total; i++) {
+    const t = document.createElement('i');
+    capa.append(t);
+    const ultimo = lugar(), q = i % jugadores.length;
+    const destino = `translate(${q === 1 || q === 2 ? ancho : -ancho}px,${q >= 2 ? alto : -alto}px) rotate(360deg) scale(.6)`;
+    t.animate([lugar(), lugar(), lugar(), lugar(), ultimo].map(transform => ({ transform })),
+      { duration: revolver, easing: 'ease-in-out', fill: 'forwards' });
+    t.animate([{ transform: ultimo, opacity: 1 }, { transform: destino, opacity: 1, offset: .85 }, { transform: destino, opacity: 0 }],
+      { duration: ms, delay: revolver + i * paso, easing: 'ease-out', fill: 'forwards' });
+  }
+  [0, .25, .5, .75].forEach(x => sonido(revolver * x));
+  relojReparto = setTimeout(quitarReparto, revolver + total * paso + ms);
+}
+$('colorMesa').oninput = e => $('mesa').style.background = e.target.value;
+
+// Golpe de ficha: se crea un audio WAV con silencio al inicio (lo que dura el vuelo)
+function sonido(espera) {
+  try {
+    const hz = 22050, mudo = Math.floor(hz * espera / 1000), golpe = Math.floor(hz * 0.08);
+    const total = mudo + golpe, v = new DataView(new ArrayBuffer(44 + total * 2));
+    const texto = (p, t) => [...t].forEach((c, i) => v.setUint8(p + i, c.charCodeAt(0)));
+    texto(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); texto(8, 'WAVEfmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, hz, true); v.setUint32(28, hz * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    texto(36, 'data'); v.setUint32(40, total * 2, true);
+    for (let i = 0; i < golpe; i++) {
+      const x = (Math.random() * 2 - 1) * Math.exp(-i / (golpe / 9)) * 0.6 + Math.sin(i * 0.35) * Math.exp(-i / (golpe / 5)) * 0.4;
+      v.setInt16(44 + (mudo + i) * 2, x * 32000, true);
+    }
+    const url = URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }));
+    const a = new Audio(url);
+    a.onended = () => URL.revokeObjectURL(url);
+    const r = a.play();
+    if (r) r.catch(() => {});
+  } catch (e) {} // si no hay audio, el juego sigue
+}
+let ramas = [], puntas = []; // las 4 ramas y el número libre de cada una
+
+function formulario() {
+  const colores = ['#e03131', '#1c7ed6', '#f08c00', '#9c36b5'];
+  $('nombres').innerHTML = '';
+  for (let i = 0; i < +$('cuantos').value; i++)
+    $('nombres').innerHTML += `<div class="fila-jug">
+      <label class="foto" style="border-color:${colores[i]}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><path d="M3 9a2 2 0 0 1 2-2h2.2l1.5-2.2h6.6L16.8 7H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/></svg><input type="file" accept="image/*" hidden></label>
+      <input type="text" placeholder="Jugador ${i+1}">
+      <input type="color" value="${colores[i]}"></div>`;
+  document.querySelectorAll('.fila-jug').forEach(f => {
+    const circulo = f.querySelector('.foto');
+    f.querySelector('[type=file]').onchange = e => {
+      if (!e.target.files[0]) return;
+      circulo.style.backgroundImage = `url(${URL.createObjectURL(e.target.files[0])})`;
+      circulo.firstChild.textContent = '';
+    };
+    f.querySelector('[type=color]').oninput = e => circulo.style.borderColor = e.target.value;
+  });
+}
+$('cuantos').onchange = formulario;
+formulario();
+
+$('empezar').onclick = () => {
+  jugadores = [...document.querySelectorAll('.fila-jug')].map((f, i) => {
+    const [foto, nombre, color] = f.querySelectorAll('input');
+    return { nombre: nombre.value || 'Jugador ' + (i+1),
+             foto: foto.files[0] ? URL.createObjectURL(foto.files[0]) : '',
+             color: color.value, puntos: 0, rondas: [], mano: [] };
+  });
+  $('inicio').classList.add('oculto');
+  $('juego').classList.remove('oculto');
+  repartir();
+};
+
+// Azar seguro del teléfono
+const azar = n => {
+  const c = window.crypto;
+  return c && c.getRandomValues ? c.getRandomValues(new Uint32Array(1))[0] % n : Math.floor(Math.random() * n);
+};
+
+// Baraja hasta que nadie tenga demasiadas fichas de un número ni demasiados dobles
+let rotacion = 0; // a quién le toca la próxima mano difícil
+function barajar(cuantos) {
+  // 1 de cada 3 rondas; con 2 jugadores no se fuerza
+  let dificil = -1, sinDobles = azar(2) === 0;
+  if (cuantos > 2 && azar(3) === 0) dificil = rotacion++ % cuantos;
+  let fichas = [];
+  for (let a = 0; a <= 6; a++)
+    for (let b = a; b <= 6; b++) fichas.push([a, b]);
+  if (cuantos === 3) fichas = fichas.filter(f => !(f[0] === 0 && f[1] === 0));
+  const n = fichas.length / cuantos;
+  const maximo = { 2: 5, 3: 4, 4: 3 }[cuantos];
+  const maxDobles = { 2: 4, 3: 3, 4: 3 }[cuantos];
+  const pareja = mano => mano.filter(f => f[0] === f[1]).length <= maxDobles &&
+    [0, 1, 2, 3, 4, 5, 6].every(x => mano.filter(f => f.includes(x)).length <= maximo);
+  const cumple = m => dificil < 0 ||
+    !m[dificil].some(f => sinDobles ? f[0] === f[1] : f.includes(3));
+  let manos;
+  do {
+    for (let i = fichas.length - 1; i > 0; i--) {
+      const j = azar(i + 1);
+      [fichas[i], fichas[j]] = [fichas[j], fichas[i]];
+    }
+    manos = Array.from({ length: cuantos }, (_, i) => fichas.slice(i * n, (i + 1) * n));
+  } while (!manos.every(pareja) || !cumple(manos));
+  return manos;
+}
+
+// Botones de la mesa (con confirmación para no borrar por accidente)
+let accion = null;
+function preguntar(texto, hacer) {
+  $('pregunta').textContent = texto;
+  accion = hacer;
+  $('confirmar').classList.remove('oculto');
+}
+$('no').onclick = () => $('confirmar').classList.add('oculto');
+$('si').onclick = () => { $('confirmar').classList.add('oculto'); accion(); };
+$('reiniciar').onclick = () => preguntar('¿Reiniciar la partida? Los puntos vuelven a 0.', () => {
+  jugadores.forEach(p => { p.puntos = 0; p.rondas = []; });
+  repartir();
+});
+$('salir').onclick = () => preguntar('¿Terminar esta partida y volver al inicio?', () => {
+  $('juego').classList.add('oculto');
+  $('inicio').classList.remove('oculto');
+});
+$('online').onclick = () => $('salaOnline').classList.remove('oculto');
+$('cerrarOnline').onclick = () => $('salaOnline').classList.add('oculto');
+
+function repartir() {
+  quitarCartel();
+  const manos = barajar(jugadores.length);
+  jugadores.forEach((p, i) => p.mano = manos[i]);
+  turno = jugadores.findIndex(p => p.mano.some(f => f[0] === 3 && f[1] === 3));
+  mesa = []; pases = 0; fin = false; nueva = null;
+  ramas = [[], [], [], []];
+  puntas = [3, 3, 3, 3];
+  tapar();
+  animarReparto();
+}
+
+const hayDoble = n => mesa.some(f => f[0] === n && f[1] === n);
+
+// Devuelve en qué ramas se puede tirar la ficha
+function lados([a, b]) {
+  if (!mesa.length) return a === 3 && b === 3 ? [-1] : [];
+  return [0, 1, 2, 3].filter(k => {
+    const n = puntas[k];
+    if (a !== n && b !== n) return false;   // no coincide con la punta
+    return (a === n && b === n) || hayDoble(n);
+  });
+}
+const sePuede = f => lados(f).length > 0;
+
+function dibujar([a, b], tag = 'div') {
+  const el = document.createElement(tag);
+  el.className = 'ficha';
+  el.innerHTML = [a, b].map(n => '<span class="mitad n' + n + '">' +
+    [...Array(9)].map((_, i) => `<i class="${PIPS[n].includes(i) ? 'p' : ''}"></i>`).join('') +
+    '</span>').join('');
+  return el;
+}
+
+function pintarTabla() {
+  $('tabla').innerHTML = jugadores.map(p => `<div class="pt"><span style="border-color:${p.color}">${p.nombre}</span><b>${p.puntos}</b><small>${p.rondas.length ? 'última +' + p.rondas[p.rondas.length - 1] : 'puntos'}</small></div>`).join('');
+}
+
+function pintar() {
+  const max = Math.max(...jugadores.map(p => p.puntos));
+  $('marcador').innerHTML = '';
+  jugadores.forEach((p, i) => {
+    const d = document.createElement('div');
+    d.className = 'jug' + (i === turno && !fin ? ' turno' : '');
+    const c = document.createElement('div');
+    c.className = 'foto';
+    c.style.borderColor = c.style.backgroundColor = p.color;
+    if (p.foto) c.style.backgroundImage = `url(${p.foto})`;
+    else c.textContent = p.nombre[0].toUpperCase();
+    const de_pie = max > 0 && p.puntos === max ? ' 🧍' : '';
+    const minis = document.createElement('div');
+    minis.className = 'minis';
+    minis.setAttribute('aria-label', p.mano.length + ' fichas');
+    minis.innerHTML = '<i></i>'.repeat(p.mano.length);
+    d.append(c, `${p.nombre}${de_pie}`, minis);
+    $('marcador').append(d);
+  });
+
+  $('mesa').innerHTML = mesa.length ? '' : '<p>Sale el doble 3</p>';
+  const lienzo = document.createElement('div');
+  lienzo.id = 'lienzo';
+  $('mesa').append(lienzo);
+  const CORTO = 31, LARGO = 60;
+  let anchoMax = CORTO / 2, altoMax = LARGO / 2;
+  const poner = (vista, x, y, acostada) => {
+    const el = dibujar(vista);
+    if (acostada) el.classList.add('acostada');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    lienzo.append(el);
+    anchoMax = Math.max(anchoMax, Math.abs(x) + (acostada ? LARGO : CORTO) / 2);
+    altoMax = Math.max(altoMax, Math.abs(y) + (acostada ? CORTO : LARGO) / 2);
+    if (nueva && vista.join() === nueva.vista) nueva.el = el;
+    return el;
+  };
+  if (mesa.length) poner(mesa[0], 0, 0, false).classList.add('centro');
+  const borde = [LARGO / 2, CORTO / 2, LARGO / 2, CORTO / 2];
+  ramas.forEach((rama, k) => rama.forEach(([n, otro]) => {
+    const esDoble = n === otro;
+    const largo = esDoble ? CORTO : LARGO;
+    const d = borde[k] + 2 + largo / 2;
+    borde[k] += 2 + largo;
+    const vertical = k === 0 || k === 2;
+    const acostada = vertical ? esDoble : !esDoble;
+    const vista = k === 0 || k === 3 ? [otro, n] : [n, otro];
+    poner(vista, k === 1 ? d : k === 3 ? -d : 0, k === 2 ? d : k === 0 ? -d : 0, acostada);
+  }));
+  const escala = Math.min(1, ($('mesa').clientWidth / 2 - 6) / anchoMax, ($('mesa').clientHeight / 2 - 80) / altoMax);
+  escalaActual = escala;
+  lienzo.style.transform = `scale(${escala})`;
+  pintarTabla();
+  if (nueva && nueva.el) animar(nueva);
+  nueva = null;
+}
+
+// La ficha sale de la esquina del jugador y cae en su lugar
+function animar({ el, quien }) {
+  const x = (quien === 1 || quien === 2 ? 1 : -1) * ($('mesa').clientWidth / 2 - 45) / escalaActual;
+  const y = (quien >= 2 ? 1 : -1) * ($('mesa').clientHeight / 2 - 40) / escalaActual;
+  const ms = +$('velocidad').value;
+  if (el.animate) el.animate([
+    { left: x + 'px', top: y + 'px', transform: 'translate(-50%,-50%) scale(1.3) rotate(-15deg)' },
+    { left: el.style.left, top: el.style.top, transform: 'translate(-50%,-50%) scale(1)' }
+  ], { duration: ms, easing: 'ease-out' });
+}
+
+function tapar() {
+  pintar();
+  $('mano').innerHTML = '';
+  $('pasar').classList.add('oculto');
+  $('seguir').classList.add('oculto');
+  $('ver').classList.remove('oculto');
+  $('aviso').textContent = 'Turno de ' + jugadores[turno].nombre + '. Pásale el teléfono.';
+}
+
+$('ver').onclick = () => {
+  $('ver').classList.add('oculto');
+  const mano = jugadores[turno].mano;
+  $('aviso').textContent = jugadores[turno].nombre + ', te toca';
+  mano.forEach((f, i) => {
+    const b = dibujar(f, 'button');
+    b.disabled = !sePuede(f);
+    b.onclick = () => elegir(i);
+    $('mano').append(b);
+  });
+  if (!mano.some(sePuede)) $('pasar').classList.remove('oculto');
+};
+
+// Si la ficha cabe en puntas con números distintos, el jugador elige
+function elegir(i) {
+  const ks = lados(jugadores[turno].mano[i]).sort((x, y) => x < 0 ? 0 : ramas[x].length - ramas[y].length);
+  if (new Set(ks.map(k => puntas[k])).size < 2) return jugar(i, ks[0]);
+  $('aviso').textContent = '¿Dónde la tiras? ';
+  ks.forEach(k => {
+    const b = document.createElement('button');
+    b.textContent = `${LADOS[k]} (${puntas[k]})`;
+    b.onclick = () => jugar(i, k);
+    $('aviso').append(b);
+  });
+}
+
+function jugar(i, k) {
+  sonido(+$('velocidad').value * 0.9);
+  const p = jugadores[turno];
+  const [f] = p.mano.splice(i, 1);
+  mesa.push(f);
+  nueva = { quien: turno, vista: f.join() }; // primera ficha
+  if (k >= 0) {
+    const n = puntas[k];
+    const otro = f[0] === n ? f[1] : f[0];
+    ramas[k].push([n, otro]);
+    nueva.vista = (k === 0 || k === 3 ? [otro, n] : [n, otro]).join();
+    puntas[k] = otro; // la punta cambia
+  }
+  pases = 0;
+  if (!p.mano.length) return terminar();
+  siguiente();
+}
+
+$('pasar').onclick = () => {
+  if (++pases >= jugadores.length) return terminar();
+  siguiente();
+};
+
+// Aviso corto encima de la mesa
+let relojCartel = null;
+function cartel(texto) {
+  quitarCartel();
+  const c = document.createElement('div');
+  c.id = 'cartel';
+  c.textContent = texto;
+  $('tablero').append(c);
+  relojCartel = setTimeout(quitarCartel, 3500);
+}
+function quitarCartel() {
+  clearTimeout(relojCartel);
+  if ($('cartel')) $('cartel').remove();
+}
+
+// Pasa al próximo que lleve; los que no llevan se saltan solos
+function siguiente() {
+  const yo = turno, saltados = [];
+  for (let k = 1; k <= jugadores.length; k++) {
+    const i = (yo + k) % jugadores.length;
+    if (!jugadores[i].mano.some(sePuede)) { saltados.push(jugadores[i].nombre); continue; }
+    turno = i;
+    tapar();
+    if (!saltados.length) return;
+    const quienes = saltados.join(', ') + (saltados.length > 1 ? ' no llevan' : ' no lleva');
+    const texto = quienes + (i === yo ? '. Sigues tú, ' : '. Sigue ') + jugadores[i].nombre;
+    cartel(texto);
+    if (i === yo) $('ver').onclick(); // mismo jugador: no hay que pasar el teléfono
+    $('aviso').textContent = i === yo ? texto : texto + '. Pásale el teléfono.';
+    return;
+  }
+  terminar(); // nadie lleva: trancado
+  cartel('Trancado: nadie lleva');
+  $('aviso').textContent = 'Trancado. ' + $('aviso').textContent;
+}
+
+function terminar() {
+  const manos = jugadores.map(p => p.mano.reduce((s, f) => s + f[0] + f[1], 0));
+  const peor = manos.indexOf(Math.max(...manos));
+  const total = manos.reduce((s, x) => s + x, 0);
+  jugadores.forEach((p, i) => p.rondas.push(i === peor ? total : 0));
+  jugadores[peor].puntos += total;
+  fin = true;
+  pintar();
+  $('mano').innerHTML = '';
+  $('pasar').classList.add('oculto');
+  $('seguir').classList.remove('oculto');
+  const p = jugadores[peor];
+  $('aviso').textContent = p.puntos >= 100
+    ? `${p.nombre} llegó a ${p.puntos} y pierde la partida`
+    : `${p.nombre} pierde la ronda y suma ${total} puntos`;
+  $('seguir').textContent = p.puntos >= 100 ? 'Nueva partida' : 'Siguiente ronda';
+}
+
+$('seguir').onclick = () => {
+  if (jugadores.some(p => p.puntos >= 100))
+    jugadores.forEach(p => { p.puntos = 0; p.rondas = []; });
+  repartir();
+};
+</script>
+</body>
+</html>
