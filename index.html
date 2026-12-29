@@ -96,6 +96,14 @@ body.clasica .mitad i.p{background:#111}
 .minis i{width:9px;height:17px;border-radius:2px;background:linear-gradient(145deg,#fff,#dfe6ee);box-shadow:0 2px 0 #b9bec7,0 3px 4px #0007;position:relative}
 .minis i::after{content:"";position:absolute;left:1px;right:1px;top:8px;height:1px;background:#0006}
 #cartel{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:3;width:max-content;max-width:80%;padding:8px 16px;border-radius:18px;font-size:14px;pointer-events:none;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#juego .marca{margin:0 auto 4px;padding:4px 14px}
+#juego .marca b{font-size:16px}
+#juego .marca svg{width:12px;height:24px}
+#juego #tabla{margin:4px 0}
+#juego #zona{margin:4px 0}
+#juego #aviso{margin:6px 0}
+#mesa{height:clamp(420px,calc(100vh - 320px),760px);height:clamp(420px,calc(100dvh - 320px),760px)}
+#mesa>p{margin-top:45%}
 </style>
 </head>
 <body>
@@ -104,14 +112,15 @@ body.clasica .mitad i.p{background:#111}
 <div id="ajustes" class="oculto"><div class="panel">
   <h3>Ajustes</h3>
   <label>Color del tablero <input type="color" id="colorMesa" value="#198754"></label>
-  <label>Velocidad de las fichas <select id="velocidad"><option value="900">Lenta</option><option value="500" selected>Normal</option><option value="220">Rápida</option></select></label>
+  <label>Velocidad de las fichas <select id="velocidad"><option value="500">Lenta</option><option value="280" selected>Normal</option><option value="150">Rápida</option></select></label>
   <label>Tipo de ficha <select id="tipoFicha"><option value="color">De colores</option><option value="clasica">Clásica</option></select></label>
+  <div class="barra" id="accionesPartida"><button id="reiniciar">🔄 Reiniciar partida</button><button id="salir">🏠 Ir a inicio</button></div>
   <button id="cerrar">Listo</button>
 </div></div>
 
 <div id="salaOnline" class="modal oculto"><div class="panel">
   <h3>Jugar online</h3>
-  <p>Próximamente: aquí crearás una sala y tus amigos entrarán con un código.</p>
+  <p>Crea una sala o entra con el código de tus amigos.</p>
   <button id="cerrarOnline">Volver</button>
 </div></div>
 <div id="confirmar" class="modal oculto"><div class="panel">
@@ -128,8 +137,7 @@ body.clasica .mitad i.p{background:#111}
 </div>
 
 <div id="juego" class="oculto">
-  <h2 class="marca"><svg viewBox="0 0 22 42" aria-hidden="true"><rect x="1" y="1" width="20" height="40" rx="5" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.75)"/><path d="M4 21H18" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/><g fill="#ff8787" fill-opacity=".9"><circle cx="6" cy="6" r="2.3"/><circle cx="11" cy="11" r="2.3"/><circle cx="16" cy="16" r="2.3"/><circle cx="6" cy="26" r="2.3"/><circle cx="11" cy="31" r="2.3"/><circle cx="16" cy="36" r="2.3"/></g></svg><b>DOBLE TRES</b><small>Beta 11</small></h2>
-  <div class="barra arriba"><button id="reiniciar">🔄 Reiniciar</button><button id="salir">🏠 Inicio</button></div>
+  <h2 class="marca"><svg viewBox="0 0 22 42" aria-hidden="true"><rect x="1" y="1" width="20" height="40" rx="5" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.75)"/><path d="M4 21H18" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/><g fill="#ff8787" fill-opacity=".9"><circle cx="6" cy="6" r="2.3"/><circle cx="11" cy="11" r="2.3"/><circle cx="16" cy="16" r="2.3"/><circle cx="6" cy="26" r="2.3"/><circle cx="11" cy="31" r="2.3"/><circle cx="16" cy="36" r="2.3"/></g></svg><b>DOBLE TRES</b><small>Beta 14</small></h2>
   <div id="tabla"></div>
   <div id="zona">
     <div id="tablero"><div id="mesa"></div><div id="marcador"></div></div>
@@ -149,7 +157,11 @@ const LADOS = ['Arriba', 'Derecha', 'Abajo', 'Izquierda'];
 let jugadores = [], mesa = [], turno = 0, pases = 0, fin = false;
 let escalaActual = 1;
 let nueva = null; // última ficha tirada y sonido
-$('engrane').onclick = () => $('ajustes').classList.remove('oculto');
+$('engrane').onclick = () => {
+  $('accionesPartida').classList.toggle('oculto', $('juego').classList.contains('oculto'));
+  $('ajustes').classList.remove('oculto');
+};
+$('accionesPartida').addEventListener('click', () => $('ajustes').classList.add('oculto'));
 $('cerrar').onclick = () => $('ajustes').classList.add('oculto');
 $('tipoFicha').onchange = e => document.body.classList.toggle('clasica', e.target.value === 'clasica');
 
@@ -188,26 +200,34 @@ function animarReparto() {
 }
 $('colorMesa').oninput = e => $('mesa').style.background = e.target.value;
 
-// Golpe de ficha: se crea un audio WAV con silencio al inicio (lo que dura el vuelo)
+// Sonidos (Web Audio): sin archivos y sin retraso
+let audio = null;
+function motorAudio() {
+  const A = window.AudioContext || window.webkitAudioContext;
+  if (!A) return null;
+  if (!audio) audio = new A();
+  if (audio.state === 'suspended') audio.resume();
+  return audio;
+}
+// El teléfono solo permite sonido después del primer toque
+document.addEventListener('pointerdown', () => { try { motorAudio(); } catch (e) {} });
+// Golpe de ficha: un chasquido seco más un tono grave de madera
 function sonido(espera) {
   try {
-    const hz = 22050, mudo = Math.floor(hz * espera / 1000), golpe = Math.floor(hz * 0.08);
-    const total = mudo + golpe, v = new DataView(new ArrayBuffer(44 + total * 2));
-    const texto = (p, t) => [...t].forEach((c, i) => v.setUint8(p + i, c.charCodeAt(0)));
-    texto(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); texto(8, 'WAVEfmt ');
-    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-    v.setUint32(24, hz, true); v.setUint32(28, hz * 2, true);
-    v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-    texto(36, 'data'); v.setUint32(40, total * 2, true);
-    for (let i = 0; i < golpe; i++) {
-      const x = (Math.random() * 2 - 1) * Math.exp(-i / (golpe / 9)) * 0.6 + Math.sin(i * 0.35) * Math.exp(-i / (golpe / 5)) * 0.4;
-      v.setInt16(44 + (mudo + i) * 2, x * 32000, true);
-    }
-    const url = URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }));
-    const a = new Audio(url);
-    a.onended = () => URL.revokeObjectURL(url);
-    const r = a.play();
-    if (r) r.catch(() => {});
+    const c = motorAudio();
+    if (!c) return;
+    const t = c.currentTime + espera / 1000;
+    const n = Math.floor(c.sampleRate * 0.05), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n / 8));
+    const ruido = c.createBufferSource(), filtro = c.createBiquadFilter(), v1 = c.createGain();
+    ruido.buffer = buf; filtro.type = 'bandpass'; filtro.frequency.value = 2200; v1.gain.value = 0.9;
+    ruido.connect(filtro).connect(v1).connect(c.destination);
+    ruido.start(t);
+    const o = c.createOscillator(), v2 = c.createGain();
+    o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.08);
+    v2.gain.setValueAtTime(0.5, t); v2.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    o.connect(v2).connect(c.destination);
+    o.start(t); o.stop(t + 0.1);
   } catch (e) {} // si no hay audio, el juego sigue
 }
 let ramas = [], puntas = []; // las 4 ramas y el número libre de cada una
@@ -220,7 +240,7 @@ function formulario() {
       <label class="foto" style="border-color:${colores[i]}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><path d="M3 9a2 2 0 0 1 2-2h2.2l1.5-2.2h6.6L16.8 7H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/></svg><input type="file" accept="image/*" hidden></label>
       <input type="text" placeholder="Jugador ${i+1}">
       <input type="color" value="${colores[i]}"></div>`;
-  document.querySelectorAll('.fila-jug').forEach(f => {
+  document.querySelectorAll('#nombres .fila-jug').forEach(f => {
     const circulo = f.querySelector('.foto');
     f.querySelector('[type=file]').onchange = e => {
       if (!e.target.files[0]) return;
@@ -234,7 +254,7 @@ $('cuantos').onchange = formulario;
 formulario();
 
 $('empezar').onclick = () => {
-  jugadores = [...document.querySelectorAll('.fila-jug')].map((f, i) => {
+  jugadores = [...document.querySelectorAll('#nombres .fila-jug')].map((f, i) => {
     const [foto, nombre, color] = f.querySelectorAll('input');
     return { nombre: nombre.value || 'Jugador ' + (i+1),
              foto: foto.files[0] ? URL.createObjectURL(foto.files[0]) : '',
@@ -361,37 +381,67 @@ function pintar() {
   const lienzo = document.createElement('div');
   lienzo.id = 'lienzo';
   $('mesa').append(lienzo);
-  const CORTO = 31, LARGO = 60;
-  let anchoMax = CORTO / 2, altoMax = LARGO / 2;
-  const poner = (vista, x, y, acostada) => {
-    const el = dibujar(vista);
-    if (acostada) el.classList.add('acostada');
-    el.style.left = x + 'px';
-    el.style.top = y + 'px';
+  const plano = acomodar($('mesa').clientWidth, $('mesa').clientHeight);
+  escalaActual = plano.escala;
+  plano.fichas.forEach((t, i) => {
+    const el = dibujar(t.vista);
+    if (t.acostada) el.classList.add('acostada');
+    if (i === 0) el.classList.add('centro');
+    el.style.left = t.x + 'px';
+    el.style.top = t.y + 'px';
     lienzo.append(el);
-    anchoMax = Math.max(anchoMax, Math.abs(x) + (acostada ? LARGO : CORTO) / 2);
-    altoMax = Math.max(altoMax, Math.abs(y) + (acostada ? CORTO : LARGO) / 2);
-    if (nueva && vista.join() === nueva.vista) nueva.el = el;
-    return el;
-  };
-  if (mesa.length) poner(mesa[0], 0, 0, false).classList.add('centro');
-  const borde = [LARGO / 2, CORTO / 2, LARGO / 2, CORTO / 2];
-  ramas.forEach((rama, k) => rama.forEach(([n, otro]) => {
-    const esDoble = n === otro;
-    const largo = esDoble ? CORTO : LARGO;
-    const d = borde[k] + 2 + largo / 2;
-    borde[k] += 2 + largo;
-    const vertical = k === 0 || k === 2;
-    const acostada = vertical ? esDoble : !esDoble;
-    const vista = k === 0 || k === 3 ? [otro, n] : [n, otro];
-    poner(vista, k === 1 ? d : k === 3 ? -d : 0, k === 2 ? d : k === 0 ? -d : 0, acostada);
-  }));
-  const escala = Math.min(1, ($('mesa').clientWidth / 2 - 6) / anchoMax, ($('mesa').clientHeight / 2 - 80) / altoMax);
-  escalaActual = escala;
-  lienzo.style.transform = `scale(${escala})`;
+    if (nueva && t.vista.join() === nueva.vista) nueva.el = el;
+  });
+  lienzo.style.transform = `scale(${plano.escala})`;
   pintarTabla();
   if (nueva && nueva.el) animar(nueva);
   nueva = null;
+}
+
+// Coloca las fichas. Al llegar al borde, la fila dobla; solo se achican si ya no caben.
+function acomodar(ancho, alto) {
+  if (!mesa.length) return { escala: 1, fichas: [] };
+  const CORTO = 31, LARGO = 60, HUECO = 2;
+  const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // arriba, derecha, abajo, izquierda
+  for (let escala = 1; ; escala -= 0.05) {
+    const ultimoIntento = escala <= 0.35;
+    const mx = (ancho / 2 - 4) / escala, my = (alto / 2 - 4) / escala;
+    // Las esquinas son de los jugadores
+    const ex = mx - 80 / escala, ey = my - 92 / escala;
+    const fichas = [{ vista: mesa[0], x: 0, y: 0, w: CORTO, h: LARGO, acostada: false }];
+    const libre = c => Math.abs(c.x) + c.w / 2 <= mx && Math.abs(c.y) + c.h / 2 <= my &&
+      !(Math.abs(c.x) + c.w / 2 > ex && Math.abs(c.y) + c.h / 2 > ey) &&
+      fichas.every(o => Math.abs(c.x - o.x) >= (c.w + o.w) / 2 + 1 || Math.abs(c.y - o.y) >= (c.h + o.h) / 2 + 1);
+    const colas = ramas.map((_, k) => ({ dir: k, ult: fichas[0] }));
+    let cabe = true;
+    const largoMax = Math.max(0, ...ramas.map(r => r.length));
+    for (let j = 0; j < largoMax && cabe; j++) for (let k = 0; k < 4 && cabe; k++) {
+      if (!ramas[k][j]) continue;
+      const [n, otro] = ramas[k][j], cola = colas[k];
+      const probar = dir => {
+        const [dx, dy] = DIR[dir], u = cola.ult, horizontal = dx !== 0;
+        const largo = n === otro ? CORTO : LARGO, grueso = n === otro ? LARGO : CORTO;
+        const w = horizontal ? largo : grueso, h = horizontal ? grueso : largo;
+        let x = u.x, y = u.y;
+        if (dir !== cola.dir) { // esquina: alinea con la punta de la ficha anterior
+          const [vx, vy] = DIR[cola.dir];
+          x += vx * Math.max(0, (u.w - CORTO) / 2);
+          y += vy * Math.max(0, (u.h - CORTO) / 2);
+        }
+        x += dx * ((horizontal ? u.w : 0) / 2 + HUECO + w / 2 * Math.abs(dx));
+        y += dy * ((horizontal ? 0 : u.h) / 2 + HUECO + h / 2 * Math.abs(dy));
+        const vista = dir === 0 || dir === 3 ? [otro, n] : [n, otro];
+        return { vista, x, y, w, h, acostada: w > h, dir };
+      };
+      let puesta = [cola.dir, (cola.dir + 1) % 4, (cola.dir + 3) % 4].map(probar).find(libre);
+      if (!puesta && ultimoIntento) puesta = probar(cola.dir);
+      if (!puesta) { cabe = false; break; }
+      fichas.push(puesta);
+      cola.ult = puesta;
+      cola.dir = puesta.dir;
+    }
+    if (cabe) return { escala, fichas };
+  }
 }
 
 // La ficha sale de la esquina del jugador y cae en su lugar
@@ -524,5 +574,7 @@ $('seguir').onclick = () => {
 };
 </script>
   <script src="online.js"></script>
+  <script src="beta14.js"></script>
+  <script src="chat.js"></script>
 </body>
 </html>
