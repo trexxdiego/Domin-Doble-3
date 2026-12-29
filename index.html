@@ -111,7 +111,7 @@ body.clasica .mitad i.p{background:#111}
 <button id="engrane">⚙️</button>
 <div id="ajustes" class="oculto"><div class="panel">
   <h3>Ajustes</h3>
-  <label>Color del tablero <input type="color" id="colorMesa" value="#198754"></label>
+  <label>Color del tablero <select id="madera"><option value="nogal">Madera nogal</option><option value="roble">Madera roble</option><option value="ebano">Madera oscura</option><option value="verde">Verde clásico</option></select></label>
   <label>Velocidad de las fichas <select id="velocidad"><option value="500">Lenta</option><option value="280" selected>Normal</option><option value="150">Rápida</option></select></label>
   <label>Tipo de ficha <select id="tipoFicha"><option value="color">De colores</option><option value="clasica">Clásica</option></select></label>
   <div class="barra" id="accionesPartida"><button id="reiniciar">🔄 Reiniciar partida</button><button id="salir">🏠 Ir a inicio</button></div>
@@ -198,7 +198,6 @@ function animarReparto() {
   [0, .25, .5, .75].forEach(x => sonido(revolver * x));
   relojReparto = setTimeout(quitarReparto, revolver + total * paso + ms);
 }
-$('colorMesa').oninput = e => $('mesa').style.background = e.target.value;
 
 // Sonidos (Web Audio): sin archivos y sin retraso
 let audio = null;
@@ -331,7 +330,8 @@ function repartir() {
   animarReparto();
 }
 
-const hayDoble = n => mesa.some(f => f[0] === n && f[1] === n);
+// Con 3 jugadores el doble 0 no se reparte, así que el 0 se juega libremente
+const hayDoble = n => (n === 0 && jugadores.length === 3) || mesa.some(f => f[0] === n && f[1] === n);
 
 // Devuelve en qué ramas se puede tirar la ficha
 function lados([a, b]) {
@@ -577,5 +577,6 @@ $('seguir').onclick = () => {
   <script src="beta14.js"></script>
   <script src="chat.js"></script>
   <script src="menu.js"></script>
+  <script src="diseno.js"></script>
 </body>
 </html>
