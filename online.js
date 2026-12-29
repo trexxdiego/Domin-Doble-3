@@ -1,14 +1,16 @@
-// Modo online de Doble Tres
+// Doble Tres Beta 14 — salas persistentes y sincronización online
 (async () => {
+'use strict';
 const URL_FB = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const panel = document.querySelector('#salaOnline .panel');
 const boton = $('online');
-let db, F, codigo = '', enLinea = false, soyAnfitrion = false, miSeq = '', vistoSeq = '', ronda = 0, rondaVista = 0;
-let ultima = null, aviso = '', textoCartel = '', gente = [];
-
+let db, F, codigo = '', enLinea = false, soyAnfitrion = false;
+let miSeq = '', vistoSeq = '', ronda = 0, rondaVista = 0;
+let ultima = null, aviso = '', textoCartel = '', gente = [], desconectado = false;
+let unsubSala = null, presenceRef = null, publicarPendiente = false;
 let miId;
 try { miId = localStorage.getItem('dt-id'); } catch (e) {}
-if (!miId) miId = Math.random().toString(36).slice(2, 10);
+if (!miId) miId = Math.random().toString(36).slice(2, 12);
 try { localStorage.setItem('dt-id', miId); } catch (e) {}
 
 panel.innerHTML = `<h3>Jugar online</h3>
@@ -16,166 +18,190 @@ panel.innerHTML = `<h3>Jugar online</h3>
     <div class="fila-jug"><input type="text" id="miNombre" maxlength="12" placeholder="Tu nombre"><input type="color" id="miColor" value="#1c7ed6"></div>
     <p><button id="crear">Crear sala</button></p>
     <div class="fila-jug"><input type="text" id="codigo" maxlength="5" placeholder="Código"><button id="entrar">Entrar</button></div>
+    <small>Si sales, la sala y tu puesto se conservan para que puedas volver.</small>
   </div>
-  <div id="espera" class="oculto"><p>Código de la sala</p><h2 id="verCodigo"></h2><p id="lista"></p><button id="comenzar">Empezar partida</button></div>
-  <p id="error"></p>
-  <button id="cerrarOnline">Volver</button>`;
-$('cerrarOnline').onclick = () => codigo ? location.reload() : $('salaOnline').classList.add('oculto');
+  <div id="espera" class="oculto"><p>Código de la sala</p><h2 id="verCodigo"></h2><p id="lista"></p><p id="estadoSala"></p><button id="comenzar">Empezar partida</button><button id="reconectar" class="oculto">Reconectar</button></div>
+  <p id="error" role="status"></p><button id="cerrarOnline">Volver</button>`;
 const error = t => $('error').textContent = t;
+const safeName = () => $('miNombre').value.replace(/[<>&"']/g, '').trim().slice(0,12) || 'Jugador';
+const yo = () => ({ id: miId, n: safeName(), c: $('miColor').value, online: true, visto: Date.now() });
 
 async function conectar() {
   if (db) return;
   const app = await import(URL_FB + 'firebase-app.js');
   F = await import(URL_FB + 'firebase-database.js');
-  db = F.getDatabase(app.initializeApp({
+  const apps = app.getApps();
+  const fb = apps.find(x => x.name === 'doble-tres-beta14') || app.initializeApp({
     apiKey: 'AIzaSyAPmx7ZCSIBxQTPzz_ckuQF_gKcxI1INHo',
-    projectId: 'doble-3-78032',
-    appId: '1:527676053617:web:813c525a4000f927ac23d0',
+    projectId: 'doble-3-78032', appId: '1:527676053617:web:813c525a4000f927ac23d0',
     databaseURL: 'https://doble-3-78032-default-rtdb.firebaseio.com'
-  }));
+  }, 'doble-tres-beta14');
+  db = F.getDatabase(fb);
 }
 const sala = () => F.ref(db, 'salas/' + codigo);
-const yo = () => ({
-  id: miId,
-  n: $('miNombre').value.replace(/[<>&"]/g, '').trim() || 'Jugador',
-  c: $('miColor').value
-});
+const jugadoresSala = () => F.ref(db, 'salas/' + codigo + '/j');
+const onlineRef = () => F.ref(db, 'salas/' + codigo + '/presencia/' + miId);
 const miLugar = () => gente.findIndex(p => p.id === miId);
 
+function actualizarPanel(d) {
+  gente = Array.isArray(d.j) ? d.j : Object.values(d.j || {});
+  const pres = d.presencia || {};
+  gente = gente.map(p => ({ ...p, online: pres[p.id] ? pres[p.id].online !== false : p.online !== false }));
+  const conectados = gente.filter(p => p.online !== false);
+  soyAnfitrion = d.host === miId || (!d.host && gente[0]?.id === miId);
+  $('lista').textContent = gente.map(p => `${p.n}${p.online === false ? ' (desconectado)' : ' (en línea)'}`).join(' · ');
+  $('estadoSala').textContent = `${conectados.length} conectado(s) · ${gente.length}/4 puestos ocupados`;
+  $('comenzar').classList.toggle('oculto', !soyAnfitrion || conectados.length < 2 || !!d.s);
+  $('reconectar').classList.toggle('oculto', miLugar() < 0 || !desconectado);
+}
+
+async function marcarPresencia() {
+  presenceRef = onlineRef();
+  await F.onDisconnect(presenceRef).update({ online:false, visto:F.serverTimestamp() });
+  await F.set(presenceRef, { online:true, visto:F.serverTimestamp() });
+  await F.runTransaction(jugadoresSala(), arr => {
+    if (!Array.isArray(arr)) return arr;
+    const i = arr.findIndex(p => p.id === miId);
+    if (i >= 0) arr[i] = { ...arr[i], online:true, visto:Date.now() };
+    return arr;
+  });
+}
+
 function escuchar() {
-  enLinea = true;
-  $('entrada').classList.add('oculto');
-  $('espera').classList.remove('oculto');
+  enLinea = true; window.DT14_ONLINE = true; desconectado = false;
+  $('entrada').classList.add('oculto'); $('espera').classList.remove('oculto');
   $('verCodigo').textContent = codigo;
-  F.onValue(sala(), foto => {
-    const d = foto.val();
-    if (!d) return;
-    gente = d.j;
-    soyAnfitrion = gente[0].id === miId;
-    if (d.s) return recibir(JSON.parse(d.s));
-    $('lista').textContent = gente.map(p => p.n).join(', ');
-    $('comenzar').classList.toggle('oculto', !soyAnfitrion || gente.length < 2);
-  }, () => error('Sin permiso. Revisa las reglas en Firebase.'));
+  if (unsubSala) unsubSala();
+  unsubSala = F.onValue(sala(), snap => {
+    const d = snap.val();
+    if (!d) { error('Esta sala ya no existe.'); return; }
+    actualizarPanel(d);
+    if (d.s) {
+      try { recibir(typeof d.s === 'string' ? JSON.parse(d.s) : d.s); }
+      catch (e) { error('No se pudo leer el estado de la partida.'); }
+    }
+  }, () => error('Sin permiso. Revisa las reglas de Firebase.'));
 }
 
 async function intentar(hacer) {
   error('Conectando...');
   try { await conectar(); await hacer(); }
-  catch (e) { codigo = ''; error('No se pudo conectar. Revisa internet y las reglas de Firebase.'); }
+  catch (e) { console.error('Doble Tres online:', e); error('No se pudo conectar. Comprueba internet y las reglas de Firebase.'); }
 }
 
 $('crear').onclick = () => intentar(async () => {
   const letras = 'ABCDEFGHJKMNPQRSTUVWXYZ';
-  codigo = [...Array(5)].map(() => letras[azar(letras.length)]).join('');
-  await F.set(sala(), { j: [yo()] });
-  error('');
-  escuchar();
+  let creado = false;
+  for (let intento=0; intento<8 && !creado; intento++) {
+    codigo = [...Array(5)].map(() => letras[azar(letras.length)]).join('');
+    const r = await F.runTransaction(sala(), d => d || { j:[yo()], host:miId, creado:Date.now(), s:null });
+    creado = r.committed && r.snapshot.val()?.host === miId;
+  }
+  if (!creado) throw new Error('No se pudo reservar un código de sala.');
+  await marcarPresencia(); error(''); escuchar();
 });
 
 $('entrar').onclick = () => intentar(async () => {
-  codigo = $('codigo').value.toUpperCase().replace(/[^A-Z]/g, '');
-  if (!codigo || !(await F.get(sala())).exists()) { codigo = ''; return error('Esa sala no existe.'); }
+  codigo = $('codigo').value.toUpperCase().replace(/[^A-Z]/g, '').slice(0,5);
+  if (codigo.length !== 5) { error('Escribe un código de cinco letras.'); return; }
   const r = await F.runTransaction(sala(), d => {
-    if (!d || d.j.some(p => p.id === miId)) return d;
+    if (!d) return;
+    d.j = Array.isArray(d.j) ? d.j : Object.values(d.j || {});
+    const i = d.j.findIndex(p => p.id === miId);
+    if (i >= 0) { d.j[i] = { ...d.j[i], ...yo() }; return d; }
     if (d.s || d.j.length >= 4) return;
-    d.j.push(yo());
-    return d;
+    d.j.push(yo()); return d;
   });
-  if (!r.committed) { codigo = ''; return error('La sala está llena o la partida ya empezó.'); }
-  error('');
-  escuchar();
+  if (!r.committed || !r.snapshot.exists()) { codigo=''; error('La sala no existe, está llena o la partida ya comenzó.'); return; }
+  if (!r.snapshot.val().j.some(p => p.id === miId)) { codigo=''; error('No hay un puesto disponible en esta sala.'); return; }
+  await marcarPresencia(); error(''); escuchar();
 });
 
 function publicar() {
-  miSeq = vistoSeq = miId + Date.now();
-  rondaVista = ronda;
-  F.set(F.ref(db, 'salas/' + codigo + '/s'), JSON.stringify({
-    seq: miSeq, ronda, mesa, ramas, puntas, turno, pases, fin, ultima, aviso, textoCartel,
-    jug: jugadores.map(p => ({ mano: p.mano, puntos: p.puntos, rondas: p.rondas }))
-  })).catch(() => cartel('No se envió la jugada. Revisa tu internet.'));
+  if (!enLinea || desconectado || !codigo || publicarPendiente) return;
+  publicarPendiente = true;
+  const s = { seq: miId + '-' + Date.now() + '-' + Math.random().toString(36).slice(2,6), ronda, mesa, ramas, puntas, turno, pases, fin, ultima, aviso, textoCartel,
+    jug: jugadores.map(p => ({ mano:p.mano, puntos:p.puntos, rondas:p.rondas })) };
+  // La transacción evita que dos teléfonos sustituyan una versión más nueva por otra antigua.
+  F.runTransaction(F.ref(db, 'salas/' + codigo + '/s'), actual => {
+    const anterior = actual && (typeof actual === 'string' ? (()=>{try{return JSON.parse(actual)}catch(e){return null}})() : actual);
+    if (anterior && anterior.seq && anterior.seq !== vistoSeq && anterior.seq !== miSeq) return;
+    return JSON.stringify(s);
+  }).then(r => { if (r.committed) { miSeq = s.seq; vistoSeq = s.seq; rondaVista = ronda; } else cartel('La partida cambió en otro dispositivo. Sincronizando…'); })
+    .catch(() => cartel('No se envió la jugada. Revisa tu conexión.'))
+    .finally(() => { publicarPendiente = false; });
 }
 
 function recibir(s) {
-  const nuevo = s.seq !== vistoSeq;
-  const primera = !vistoSeq;
+  if (!s || !Array.isArray(s.jug)) return;
+  const nuevo = s.seq !== vistoSeq, primera = !vistoSeq;
+  if (!nuevo) { vista(); return; }
   vistoSeq = s.seq;
-  $('salaOnline').classList.add('oculto');
-  $('inicio').classList.add('oculto');
-  $('juego').classList.remove('oculto');
-  if (nuevo && s.seq !== miSeq) {
+  $('salaOnline').classList.add('oculto'); $('inicio').classList.add('oculto'); $('juego').classList.remove('oculto');
+  if (s.seq !== miSeq) {
     ({ mesa, ramas, puntas, turno, pases, fin, ronda, aviso } = s);
-    jugadores = gente.map((p, i) => ({ nombre: p.n, color: p.c, foto: '', ...s.jug[i] }));
-    const repartio = ronda !== rondaVista;
-    rondaVista = ronda;
+    jugadores = gente.map((p, i) => ({ nombre:p.n, color:p.c, foto:'', ...(s.jug[i] || {mano:[],puntos:0,rondas:[]}) }));
+    const repartio = ronda !== rondaVista; rondaVista = ronda;
     nueva = !primera && !repartio && s.ultima ? { ...s.ultima } : null;
     ultima = s.ultima;
     if (nueva) sonido(+$('velocidad').value * 0.9);
-    quitarCartel();
-    pintar();
-    if (repartio) animarReparto();
+    quitarCartel(); pintar(); if (repartio) animarReparto();
     if (s.textoCartel) cartelLocal(s.textoCartel);
   }
   vista();
 }
 
-// Cada teléfono ve solo sus fichas
 function vista() {
-  const i = miLugar(), meToca = i === turno && !fin;
-  $('mano').innerHTML = '';
-  $('ver').classList.add('oculto');
+  const i = miLugar();
+  if (i < 0 || !jugadores[i]) return;
+  const meToca = i === turno && !fin && !desconectado;
+  $('mano').innerHTML = ''; $('ver').classList.add('oculto');
   $('reiniciar').classList.toggle('oculto', !soyAnfitrion);
   $('seguir').classList.toggle('oculto', !fin || !soyAnfitrion);
   $('seguir').textContent = jugadores.some(p => p.puntos >= 100) ? 'Nueva partida' : 'Siguiente ronda';
   $('pasar').classList.toggle('oculto', !meToca || jugadores[i].mano.some(sePuede));
-  $('aviso').textContent = fin ? aviso : meToca ? 'Te toca' : 'Turno de ' + jugadores[turno].nombre;
-  jugadores[i].mano.forEach((f, k) => {
-    const b = dibujar(f, 'button');
-    b.disabled = !meToca || !sePuede(f);
-    b.onclick = () => elegir(k);
-    $('mano').append(b);
-  });
+  $('aviso').textContent = fin ? aviso : meToca ? 'Te toca' : 'Turno de ' + (jugadores[turno]?.nombre || 'otro jugador');
+  jugadores[i].mano.forEach((f,k) => { const b = dibujar(f,'button'); b.disabled = !meToca || !sePuede(f); b.onclick = () => elegir(k); $('mano').append(b); });
 }
 
-// Conexión con el juego que ya existe
-const taparLocal = tapar, repartirLocal = repartir, jugarLocal = jugar, pintarLocal = pintar, cartelLocal = cartel;
-const pasarLocal = $('pasar').onclick, seguirLocal = $('seguir').onclick, verLocal = $('ver').onclick;
-const salirLocal = $('salir').onclick, reiniciarLocal = $('reiniciar').onclick;
+const taparLocal=tapar, repartirLocal=repartir, jugarLocal=jugar, pintarLocal=pintar, cartelLocal=cartel;
+const pasarLocal=$('pasar').onclick, seguirLocal=$('seguir').onclick, verLocal=$('ver').onclick;
+const reiniciarLocal=$('reiniciar').onclick;
 tapar = () => enLinea ? pintar() : taparLocal();
-pintar = () => {
-  if (nueva) ultima = { quien: nueva.quien, vista: nueva.vista };
-  pintarLocal();
-};
-cartel = t => { textoCartel = t; cartelLocal(t); };
-repartir = () => { if (enLinea) { ronda++; ultima = null; } repartirLocal(); };
+pintar = () => { if (nueva) ultima={quien:nueva.quien,vista:nueva.vista}; pintarLocal(); };
+cartel = t => { textoCartel=t; cartelLocal(t); };
+repartir = () => { if (enLinea) { ronda++; ultima=null; } repartirLocal(); };
 $('ver').onclick = () => { if (!enLinea) verLocal(); };
-
-function mover(hacer) {
-  textoCartel = '';
-  hacer();
-  if (!enLinea) return;
-  if (fin) aviso = $('aviso').textContent;
-  publicar();
-}
-jugar = (i, k) => mover(() => jugarLocal(i, k));
+function mover(hacer) { if (!enLinea || desconectado) return; textoCartel=''; hacer(); if (fin) aviso=$('aviso').textContent; publicar(); vista(); }
+jugar = (i,k) => mover(() => jugarLocal(i,k));
 $('pasar').onclick = () => mover(pasarLocal);
 $('seguir').onclick = () => mover(seguirLocal);
-$('reiniciar').onclick = () => enLinea
-  ? preguntar('¿Reiniciar la partida? Los puntos vuelven a 0.', () => mover(() => {
-      jugadores.forEach(p => { p.puntos = 0; p.rondas = []; });
-      repartir();
-    }))
-  : reiniciarLocal();
-$('salir').onclick = () => enLinea
-  ? preguntar('¿Salir de la sala?', () => location.reload())
-  : salirLocal();
+$('reiniciar').onclick = () => enLinea ? preguntar('¿Reiniciar la partida? Los puntos vuelven a 0.', () => mover(() => { jugadores.forEach(p=>{p.puntos=0;p.rondas=[];}); repartir(); })) : reiniciarLocal();
 
-$('comenzar').onclick = () => {
-  jugadores = gente.map(p => ({ nombre: p.n, color: p.c, foto: '', puntos: 0, rondas: [], mano: [] }));
-  $('salaOnline').classList.add('oculto');
-  $('inicio').classList.add('oculto');
-  $('juego').classList.remove('oculto');
-  mover(repartir);
-  vista();
+async function salirSala() {
+  if (!enLinea || !codigo) { $('salaOnline').classList.add('oculto'); return; }
+  desconectado = true;
+  try {
+    await F.update(onlineRef(), { online:false, visto:F.serverTimestamp() });
+    await F.runTransaction(jugadoresSala(), arr => {
+      if (!Array.isArray(arr)) return arr;
+      const i=arr.findIndex(p=>p.id===miId); if(i>=0) arr[i]={...arr[i],online:false,visto:Date.now()}; return arr;
+    });
+    await F.set(F.ref(db,'salas/'+codigo+'/host'), gente.find(p=>p.id!==miId && p.online!==false)?.id || miId);
+  } catch(e) { console.warn(e); }
+  if (unsubSala) { unsubSala(); unsubSala=null; }
+  enLinea=false; window.DT14_ONLINE = false; $('juego').classList.add('oculto'); $('inicio').classList.remove('oculto'); $('salaOnline').classList.add('oculto');
+  error('Has salido. La sala y tu puesto se conservan; puedes volver con el mismo código.');
+}
+$('salir').onclick = () => preguntar('¿Salir de la sala? Tu puesto y la sala se conservarán para que puedas volver.', salirSala);
+$('cerrarOnline').onclick = () => { if (enLinea) salirSala(); else $('salaOnline').classList.add('oculto'); };
+$('reconectar').onclick = () => intentar(async()=>{ await marcarPresencia(); desconectado=false; error('Reconectado.'); escuchar(); });
+
+$('comenzar').onclick = async () => {
+  if (!soyAnfitrion || gente.filter(p=>p.online!==false).length<2) return;
+  jugadores = gente.map(p=>({nombre:p.n,color:p.c,foto:'',puntos:0,rondas:[],mano:[]}));
+  $('salaOnline').classList.add('oculto'); $('inicio').classList.add('oculto'); $('juego').classList.remove('oculto');
+  mover(repartir); vista();
 };
 boton.onclick = () => $('salaOnline').classList.remove('oculto');
 })();
