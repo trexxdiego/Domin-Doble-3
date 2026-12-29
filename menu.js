@@ -58,6 +58,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <ul>
       <li>Tu ficha debe coincidir con el número de la punta de un camino.</li>
       <li>Para seguir por un número, su <b>doble</b> ya tiene que estar en la mesa. Si no, en esa punta solo puedes tirar ese doble.</li>
+      <li>Con 3 jugadores no está el doble 0, así que por el 0 se tira normalmente.</li>
       <li>Las fichas que puedes jugar se ven resaltadas.</li>
       <li>Si no llevas, tu turno se salta.</li>
     </ul>
