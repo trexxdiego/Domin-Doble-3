@@ -3,7 +3,7 @@
 'use strict';
 try { if (sessionStorage.getItem('dt-sin-intro')) return sessionStorage.removeItem('dt-sin-intro'); } catch (e) {}
 const DURA = 3200; // milisegundos
-const FICHAS = [[0, 1], [1, 2], [2, 3], [3, 3], [3, 4], [4, 5], [5, 6]];
+const FICHAS = [[3, 3], [3, 3], [3, 3], [3, 3]]; // doble tres
 const PUNTOS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const media = n => '<span>' + [...Array(9)].map((_, i) => `<i class="${PUNTOS[n].includes(i) ? 'p' : ''}"></i>`).join('') + '</span>';
 
@@ -18,7 +18,7 @@ estilo.textContent = `
 #intro .f span{display:grid;grid-template-columns:repeat(3,9px);grid-template-rows:repeat(3,9px)}
 #intro .f span+span{border-top:2px solid #333}
 #intro .f i{width:7px;height:7px;margin:1px;border-radius:50%}
-#intro .f i.p{background:#15171f}
+#intro .f i.p{background:#e5303f}
 #intro .barraCarga{width:240px;height:10px;border-radius:99px;background:#ffffff22;overflow:hidden}
 #intro .barraCarga i{display:block;height:100%;background:linear-gradient(90deg,#4db2ff,#ffd43b,#ff3b4e);animation:introLlena ${DURA}ms linear both}
 #intro small{color:#aab0c0;letter-spacing:2px}
