@@ -92,15 +92,15 @@ opciones.append(novedades);
 const claves = ['amigos', 'pc', 'mundo', 'info', 'barras', 'nuevo'];
 const textos = ['Jugar con amigos', 'Contra la computadora', 'Jugar online', 'Cómo jugar', 'Estadísticas', 'Novedades'];
 [...opciones.children].forEach((b, i) => b.innerHTML = svg(I[claves[i]]) + `<span>${textos[i]}</span>›`);
-document.body.insertAdjacentHTML('beforeend', `<div id="cambios" class="modal oculto"><div class="panel"><h3>Novedades · Beta 21</h3>
-<ul style="text-align:left"><li>Presentación con fichas de dominó al abrir.</li><li>Avatar 3D sin descargas, con ojos, pantalón, short, falda, zapatos y botón sorpresa.</li><li>Avatar 3D para hombre y mujer, y marcador ordenado por puntos.</li><li>Perfil con tu nombre y cuenta para guardar estadísticas.</li><li>Mesa más grande, personajes, mensajes junto al jugador y persona de pie animada.</li><li>Nueva pantalla de inicio y mesa de cristal.</li><li>Fichas más sencillas y separadas.</li><li>Barra de acciones: menú, mezclar, pasar, fichas jugadas y chat.</li><li>Mejoras al chat de voz.</li><li>Online: ya no se borra la elección de lado y tu conexión se recupera sola.</li></ul><button data-x>Entendido</button></div></div>
+document.body.insertAdjacentHTML('beforeend', `<div id="cambios" class="modal oculto"><div class="panel"><h3>Novedades · Versión 1.1</h3>
+<ul style="text-align:left"><li>Avatar más definido, botón Agitar y tu avatar de pie.</li><li>IA online, límite de puntos, reloj de 10 s y mezcla nueva.</li><li>Presentación con fichas de dominó al abrir.</li><li>Avatar 3D sin descargas, con ojos, pantalón, short, falda, zapatos y botón sorpresa.</li><li>Avatar 3D para hombre y mujer, y marcador ordenado por puntos.</li><li>Perfil con tu nombre y cuenta para guardar estadísticas.</li><li>Mesa más grande, personajes, mensajes junto al jugador y persona de pie animada.</li><li>Nueva pantalla de inicio y mesa de cristal.</li><li>Fichas más sencillas y separadas.</li><li>Barra de acciones: menú, mezclar, pasar, fichas jugadas y chat.</li><li>Mejoras al chat de voz.</li><li>Online: ya no se borra la elección de lado y tu conexión se recupera sola.</li></ul><button data-x>Entendido</button></div></div>
 <div id="jugadas" class="modal oculto"><div class="panel"><h3>Fichas en la mesa</h3><div id="listaJugadas" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center"></div><button data-x>Cerrar</button></div></div>`);
 novedades.onclick = () => $('cambios').classList.remove('oculto');
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('.modal').classList.add('oculto'));
 
 // Partida
 $('engrane').innerHTML = svg(I.engrane);
-document.querySelector('#juego .marca small').textContent = 'Beta 21';
+document.querySelector('#juego .marca small').textContent = 'v1.1';
 document.querySelector('#juego .marca b').innerHTML = 'DOBLE <span>TRES</span>';
 const bandeja = document.createElement('div');
 bandeja.id = 'bandeja';
@@ -188,7 +188,7 @@ $('pasar').addEventListener('click', () => tocar('paso'));
 const PIEL = ['#f6d0b1', '#d9a066', '#a9703f', '#6b4226'], PELO = ['#1b1b1b', '#6b3f1d', '#e8c15a', '#c0392b', '#d8d8d8'];
 const partes = [['Piel', 4], ['Peinado', 4], ['Color de pelo', 5], ['Accesorio', 4]];
 function cara(codigo) {
-  const [s, e, c, x] = String(codigo).split(',').map((v, i) => Math.abs(parseInt(v) || 0) % partes[i][1]);
+  const [s, e, c, x] = String(codigo).split(',').slice(0, 4).map((v, i) => Math.abs(parseInt(v) || 0) % partes[i][1]);
   const pelo = ['', '<path d="M24 44C22 8 78 8 76 44C66 26 36 26 24 44z"/>', '<path d="M22 70C10 2 90 2 78 70L70 36C54 26 40 28 30 38z"/>', '<circle cx="30" cy="30" r="13"/><circle cx="50" cy="22" r="15"/><circle cx="70" cy="30" r="13"/>'][e];
   const acc = ['', '<g fill="none" stroke="#111" stroke-width="3"><circle cx="39" cy="47" r="8"/><circle cx="61" cy="47" r="8"/><path d="M47 47h6"/></g>', '<path fill="#1c7ed6" d="M24 34C26 8 74 8 76 34h16v6H24z"/>', '<path fill="#222" d="M36 63q14-10 28 0q-14 4-28 0z"/>'][x];
   const dibujo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#22304a"/><path fill="#8b95a8" d="M15 100q5-30 35-30t35 30z"/><circle cx="50" cy="48" r="28" fill="${PIEL[s]}"/><g fill="${PELO[c]}">${pelo}</g><circle cx="39" cy="47" r="3.500"/><circle cx="61" cy="47" r="3.500"/><path d="M40 62q10 8 20 0" fill="none" stroke="#3a1d10" stroke-width="3" stroke-linecap="round"/>${acc}</svg>`;
