@@ -107,7 +107,8 @@ $('entrar').onclick = () => intentar(async () => {
   codigo = $('codigo').value.toUpperCase().replace(/[^A-Z]/g, '').slice(0,5);
   if (codigo.length !== 5) { error('Escribe un código de cinco letras.'); return; }
   const r = await F.runTransaction(sala(), d => {
-    if (!d) return;
+    // Firebase llama primero con null (aún no leyó la sala): no cancelar ahí
+    if (!d) return d;
     d.j = Array.isArray(d.j) ? d.j : Object.values(d.j || {});
     const i = d.j.findIndex(p => p.id === miId);
     if (i >= 0) { d.j[i] = { ...d.j[i], ...yo() }; return d; }
