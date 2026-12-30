@@ -1,14 +1,16 @@
 // Doble Tres Beta 18 — nombre guardado y cuenta (correo y contraseña).
 (() => {
 'use strict';
+// Las recargas automáticas no repiten la presentación
+const sinIntro = () => { try { sessionStorage.setItem('dt-sin-intro', '1'); } catch (e) {} };
 const URL_FB = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const leer = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 const poner = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
 const local = () => { try { return JSON.parse(leer('dt14')) || {}; } catch (e) { return {}; } };
 
 const panel = document.querySelector('#personaje .panel');
-panel.querySelector('h3').textContent = 'Mi perfil';
-document.querySelector('.opciones').lastElementChild.querySelector('span').textContent = 'Mi perfil';
+panel.querySelector('h3').textContent = 'Mi avatar y perfil';
+document.querySelector('.opciones').lastElementChild.querySelector('span').textContent = 'Mi avatar y perfil';
 const css = document.createElement('style');
 css.textContent = '#personaje input{font-size:16px;width:100%}#cuenta{width:100%;display:flex;flex-direction:column;gap:8px;align-items:center;border-top:1px solid #fff3;padding-top:10px}';
 document.head.append(css);
@@ -62,7 +64,7 @@ async function traer() {
     lista = true;
     await subir();
     // El juego lee los datos al abrir: recargar una vez si cambiaron (nunca en plena partida)
-    if (antes !== leer('dt14') + leer('dt-solo') + leer('dt-av') && $('juego').classList.contains('oculto')) location.reload();
+    if (antes !== leer('dt14') + leer('dt-solo') + leer('dt-av') && $('juego').classList.contains('oculto')) { sinIntro(); location.reload(); }
     else estado('Datos guardados en tu cuenta.');
   } catch (e) { console.warn(e); estado('No se pudieron cargar tus datos. Revisa las reglas de Firebase.'); }
 }
@@ -91,7 +93,7 @@ $('cerrarSesion').onclick = async () => {
   // Para que otra persona no herede tus datos en este teléfono
   poner('dt14', JSON.stringify({ ...local(), stats: {}, historial: [], perfiles: [] }));
   poner('dt-solo', ''); poner('dt-av', '');
-  location.reload();
+  sinIntro(); location.reload();
 };
 panel.querySelector('[data-listo]').addEventListener('click', subir);
 const pintarCuenta = pintar;
