@@ -1,4 +1,4 @@
-// Doble Tres Beta 17 — tema Liquid Glass (solo interfaz).
+// Doble Tres Beta 18 — tema Liquid Glass (solo interfaz).
 (() => {
 'use strict';
 const svg = d => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -92,15 +92,15 @@ opciones.append(novedades);
 const claves = ['amigos', 'pc', 'mundo', 'info', 'barras', 'nuevo'];
 const textos = ['Jugar con amigos', 'Contra la computadora', 'Jugar online', 'Cómo jugar', 'Estadísticas', 'Novedades'];
 [...opciones.children].forEach((b, i) => b.innerHTML = svg(I[claves[i]]) + `<span>${textos[i]}</span>›`);
-document.body.insertAdjacentHTML('beforeend', `<div id="cambios" class="modal oculto"><div class="panel"><h3>Novedades · Beta 17</h3>
-<ul style="text-align:left"><li>Mesa más grande, personajes, mensajes junto al jugador y persona de pie animada.</li><li>Nueva pantalla de inicio y mesa de cristal.</li><li>Fichas más sencillas y separadas.</li><li>Barra de acciones: menú, mezclar, pasar, fichas jugadas y chat.</li><li>Mejoras al chat de voz.</li><li>Online: ya no se borra la elección de lado y tu conexión se recupera sola.</li></ul><button data-x>Entendido</button></div></div>
+document.body.insertAdjacentHTML('beforeend', `<div id="cambios" class="modal oculto"><div class="panel"><h3>Novedades · Beta 18</h3>
+<ul style="text-align:left"><li>Perfil con tu nombre y cuenta para guardar estadísticas.</li><li>Mesa más grande, personajes, mensajes junto al jugador y persona de pie animada.</li><li>Nueva pantalla de inicio y mesa de cristal.</li><li>Fichas más sencillas y separadas.</li><li>Barra de acciones: menú, mezclar, pasar, fichas jugadas y chat.</li><li>Mejoras al chat de voz.</li><li>Online: ya no se borra la elección de lado y tu conexión se recupera sola.</li></ul><button data-x>Entendido</button></div></div>
 <div id="jugadas" class="modal oculto"><div class="panel"><h3>Fichas en la mesa</h3><div id="listaJugadas" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center"></div><button data-x>Cerrar</button></div></div>`);
 novedades.onclick = () => $('cambios').classList.remove('oculto');
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('.modal').classList.add('oculto'));
 
 // Partida
 $('engrane').innerHTML = svg(I.engrane);
-document.querySelector('#juego .marca small').textContent = 'Beta 17';
+document.querySelector('#juego .marca small').textContent = 'Beta 18';
 document.querySelector('#juego .marca b').innerHTML = 'DOBLE <span>TRES</span>';
 const bandeja = document.createElement('div');
 bandeja.id = 'bandeja';
