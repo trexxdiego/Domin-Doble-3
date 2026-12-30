@@ -105,6 +105,11 @@ body.clasica .mitad i.p{background:#111}
 #mesa{height:clamp(420px,calc(100vh - 320px),760px);height:clamp(420px,calc(100dvh - 320px),760px)}
 #mesa>p{margin-top:45%}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Doble Tres">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 </head>
 <body>
 <script src="intro.js"></script>
@@ -341,6 +346,7 @@ $('salir').onclick = () => preguntar('¿Terminar esta partida y volver al inicio
 $('online').onclick = () => $('salaOnline').classList.remove('oculto');
 $('cerrarOnline').onclick = () => $('salaOnline').classList.add('oculto');
 
+let META = 100, RELOJ = false; // límite de puntos y reloj de la partida
 function repartir() {
   quitarCartel();
   const manos = barajar(jugadores.length);
@@ -584,14 +590,14 @@ function terminar() {
   $('pasar').classList.add('oculto');
   $('seguir').classList.remove('oculto');
   const p = jugadores[peor];
-  $('aviso').textContent = p.puntos >= 100
+  $('aviso').textContent = p.puntos >= META
     ? `${p.nombre} llegó a ${p.puntos} y pierde la partida`
     : `${p.nombre} pierde la ronda y suma ${total} puntos`;
-  $('seguir').textContent = p.puntos >= 100 ? 'Nueva partida' : 'Siguiente ronda';
+  $('seguir').textContent = p.puntos >= META ? 'Nueva partida' : 'Siguiente ronda';
 }
 
 $('seguir').onclick = () => {
-  if (jugadores.some(p => p.puntos >= 100))
+  if (jugadores.some(p => p.puntos >= META))
     jugadores.forEach(p => { p.puntos = 0; p.rondas = []; });
   repartir();
 };
@@ -605,6 +611,8 @@ $('seguir').onclick = () => {
   <script src="mini3d.js"></script>
   <script src="avatar.js"></script>
   <script src="cuenta.js"></script>
+  <script src="v1.js"></script>
+  <script src="v2.js"></script>
   <script>
   // Logo propio (prueba las extensiones más comunes)
   (function probar(lista) {
