@@ -107,34 +107,38 @@ body.clasica .mitad i.p{background:#111}
 </style>
 </head>
 <body>
+<div id="intro" role="status" aria-label="Cargando Doble Tres" style="position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;gap:22px;align-items:center;justify-content:center;background:#05060a;color:#fff;font:italic 900 34px system-ui;transition:opacity .5s">
+<style>#intro .fila{display:flex;gap:10px}#intro i{width:30px;height:56px;border-radius:7px;background:linear-gradient(#111 0 0) center/70% 3px no-repeat,radial-gradient(circle,#111 3px,transparent 4px) 50% 20%/100% 50% #f4f5fa;animation:salta 1s ease-in-out infinite}#intro i:nth-child(2){animation-delay:.12s}#intro i:nth-child(3){animation-delay:.24s}#intro i:nth-child(4){animation-delay:.36s}@keyframes salta{50%{transform:translateY(-18px) rotate(10deg)}}</style>
+<div class="fila"><i></i><i></i><i></i><i></i></div><div>DOBLE <span style="color:#ff2f43">TRES</span></div></div>
+<script>setTimeout(function(){var i=document.getElementById('intro');i.style.opacity=0;i.style.pointerEvents='none';setTimeout(function(){i.remove()},500)},2200)</script>
 <script src="intro.js"></script>
 
-<button id="engrane">鈿欙笍</button>
+<button id="engrane">⚙️</button>
 <div id="ajustes" class="oculto"><div class="panel">
   <h3>Ajustes</h3>
-  <label>Color del tablero <select id="madera"><option value="nogal">Madera nogal</option><option value="roble">Madera roble</option><option value="ebano">Madera oscura</option><option value="verde">Verde cl谩sico</option></select></label>
-  <label>Velocidad de las fichas <select id="velocidad"><option value="500">Lenta</option><option value="280" selected>Normal</option><option value="150">R谩pida</option></select></label>
-  <label>Tipo de ficha <select id="tipoFicha"><option value="color">De colores</option><option value="clasica">Cl谩sica</option></select></label>
-  <div class="barra" id="accionesPartida"><button id="reiniciar">馃攧 Reiniciar partida</button><button id="salir">馃彔 Ir a inicio</button></div>
+  <label>Color del tablero <select id="madera"><option value="nogal">Madera nogal</option><option value="roble">Madera roble</option><option value="ebano">Madera oscura</option><option value="verde">Verde clásico</option></select></label>
+  <label>Velocidad de las fichas <select id="velocidad"><option value="500">Lenta</option><option value="280" selected>Normal</option><option value="150">Rápida</option></select></label>
+  <label>Tipo de ficha <select id="tipoFicha"><option value="color">De colores</option><option value="clasica">Clásica</option></select></label>
+  <div class="barra" id="accionesPartida"><button id="reiniciar">🔄 Reiniciar partida</button><button id="salir">🏠 Ir a inicio</button></div>
   <button id="cerrar">Listo</button>
 </div></div>
 
 <div id="salaOnline" class="modal oculto"><div class="panel">
   <h3>Jugar online</h3>
-  <p>Crea una sala o entra con el c贸digo de tus amigos.</p>
+  <p>Crea una sala o entra con el código de tus amigos.</p>
   <button id="cerrarOnline">Volver</button>
 </div></div>
 <div id="confirmar" class="modal oculto"><div class="panel">
   <p id="pregunta"></p>
-  <div class="barra"><button id="si">S铆</button><button id="no">Cancelar</button></div>
+  <div class="barra"><button id="si">Sí</button><button id="no">Cancelar</button></div>
 </div></div>
 
 <div id="inicio">
   <h1 class="marca"><svg viewBox="0 0 22 42" aria-hidden="true"><rect x="1" y="1" width="20" height="40" rx="5" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.75)"/><path d="M4 21H18" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/><g fill="#ff8787" fill-opacity=".9"><circle cx="6" cy="6" r="2.3"/><circle cx="11" cy="11" r="2.3"/><circle cx="16" cy="16" r="2.3"/><circle cx="6" cy="26" r="2.3"/><circle cx="11" cy="31" r="2.3"/><circle cx="16" cy="36" r="2.3"/></g></svg><b>DOBLE TRES</b></h1>
-  <p>驴Cu谩ntos juegan?</p>
+  <p>¿Cuántos juegan?</p>
   <select id="cuantos"><option>2</option><option>3</option><option selected>4</option></select>
   <div id="nombres"></div>
-  <div class="barra"><button id="empezar">Empezar</button><button id="online">馃寪 Jugar online</button></div>
+  <div class="barra"><button id="empezar">Empezar</button><button id="online">🌐 Jugar online</button></div>
 </div>
 
 <div id="juego" class="oculto">
@@ -157,7 +161,7 @@ const PIPS = [[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
 const LADOS = ['Arriba', 'Derecha', 'Abajo', 'Izquierda'];
 let jugadores = [], mesa = [], turno = 0, pases = 0, fin = false;
 let escalaActual = 1;
-let nueva = null; // 煤ltima ficha tirada y sonido
+let nueva = null; // última ficha tirada y sonido
 $('engrane').onclick = () => {
   $('accionesPartida').classList.toggle('oculto', $('juego').classList.contains('oculto'));
   $('ajustes').classList.remove('oculto');
@@ -209,9 +213,9 @@ function motorAudio() {
   if (audio.state === 'suspended') audio.resume();
   return audio;
 }
-// El tel茅fono solo permite sonido despu茅s del primer toque
+// El teléfono solo permite sonido después del primer toque
 document.addEventListener('pointerdown', () => { try { motorAudio(); } catch (e) {} });
-// Golpe de ficha: un chasquido seco m谩s un tono grave de madera
+// Golpe de ficha: un chasquido seco más un tono grave de madera
 function sonido(espera) {
   try {
     const c = motorAudio();
@@ -230,7 +234,7 @@ function sonido(espera) {
     o.start(t); o.stop(t + 0.1);
   } catch (e) {} // si no hay audio, el juego sigue
 }
-// Respaldo para tel茅fonos sin Web Audio (por ejemplo, iPhone en Modo herm茅tico)
+// Respaldo para teléfonos sin Web Audio (por ejemplo, iPhone en Modo hermético)
 function sonidoArchivo(espera) {
   try {
     const hz = 22050, mudo = Math.floor(hz * espera / 1000), golpe = Math.floor(hz * 0.08);
@@ -252,7 +256,7 @@ function sonidoArchivo(espera) {
     if (r) r.catch(() => {});
   } catch (e) {} // si no hay audio, el juego sigue
 }
-let ramas = [], puntas = []; // las 4 ramas y el n煤mero libre de cada una
+let ramas = [], puntas = []; // las 4 ramas y el número libre de cada una
 
 function formulario() {
   const colores = ['#e03131', '#1c7ed6', '#f08c00', '#9c36b5'];
@@ -287,14 +291,14 @@ $('empezar').onclick = () => {
   repartir();
 };
 
-// Azar seguro del tel茅fono
+// Azar seguro del teléfono
 const azar = n => {
   const c = window.crypto;
   return c && c.getRandomValues ? c.getRandomValues(new Uint32Array(1))[0] % n : Math.floor(Math.random() * n);
 };
 
-// Baraja hasta que nadie tenga demasiadas fichas de un n煤mero ni demasiados dobles
-let rotacion = 0; // a qui茅n le toca la pr贸xima mano dif铆cil
+// Baraja hasta que nadie tenga demasiadas fichas de un número ni demasiados dobles
+let rotacion = 0; // a quién le toca la próxima mano difícil
 function barajar(cuantos) {
   // 1 de cada 3 rondas; con 2 jugadores no se fuerza
   let dificil = -1, sinDobles = azar(2) === 0;
@@ -321,7 +325,7 @@ function barajar(cuantos) {
   return manos;
 }
 
-// Botones de la mesa (con confirmaci贸n para no borrar por accidente)
+// Botones de la mesa (con confirmación para no borrar por accidente)
 let accion = null;
 function preguntar(texto, hacer) {
   $('pregunta').textContent = texto;
@@ -330,11 +334,11 @@ function preguntar(texto, hacer) {
 }
 $('no').onclick = () => $('confirmar').classList.add('oculto');
 $('si').onclick = () => { $('confirmar').classList.add('oculto'); accion(); };
-$('reiniciar').onclick = () => preguntar('驴Reiniciar la partida? Los puntos vuelven a 0.', () => {
+$('reiniciar').onclick = () => preguntar('¿Reiniciar la partida? Los puntos vuelven a 0.', () => {
   jugadores.forEach(p => { p.puntos = 0; p.rondas = []; });
   repartir();
 });
-$('salir').onclick = () => preguntar('驴Terminar esta partida y volver al inicio?', () => {
+$('salir').onclick = () => preguntar('¿Terminar esta partida y volver al inicio?', () => {
   $('juego').classList.add('oculto');
   $('inicio').classList.remove('oculto');
 });
@@ -353,10 +357,10 @@ function repartir() {
   animarReparto();
 }
 
-// Con 3 jugadores el doble 0 no se reparte, as铆 que el 0 se juega libremente
+// Con 3 jugadores el doble 0 no se reparte, así que el 0 se juega libremente
 const hayDoble = n => (n === 0 && jugadores.length === 3) || mesa.some(f => f[0] === n && f[1] === n);
 
-// Devuelve en qu茅 ramas se puede tirar la ficha
+// Devuelve en qué ramas se puede tirar la ficha
 function lados([a, b]) {
   if (!mesa.length) return a === 3 && b === 3 ? [-1] : [];
   return [0, 1, 2, 3].filter(k => {
@@ -377,7 +381,7 @@ function dibujar([a, b], tag = 'div') {
 }
 
 function pintarTabla() {
-  $('tabla').innerHTML = jugadores.map(p => `<div class="pt"><span style="border-color:${p.color}">${p.nombre}</span><b>${p.puntos}</b><small>${p.rondas.length ? '煤ltima +' + p.rondas[p.rondas.length - 1] : 'puntos'}</small></div>`).join('');
+  $('tabla').innerHTML = jugadores.map(p => `<div class="pt"><span style="border-color:${p.color}">${p.nombre}</span><b>${p.puntos}</b><small>${p.rondas.length ? 'última +' + p.rondas[p.rondas.length - 1] : 'puntos'}</small></div>`).join('');
 }
 
 function pintar() {
@@ -391,7 +395,7 @@ function pintar() {
     c.style.borderColor = c.style.backgroundColor = p.color;
     if (p.foto) c.style.backgroundImage = `url(${p.foto})`;
     else c.textContent = p.nombre[0].toUpperCase();
-    const de_pie = max > 0 && p.puntos === max ? ' 馃' : '';
+    const de_pie = max > 0 && p.puntos === max ? ' 🧍' : '';
     const minis = document.createElement('div');
     minis.className = 'minis';
     minis.setAttribute('aria-label', p.mano.length + ' fichas');
@@ -484,7 +488,7 @@ function tapar() {
   $('pasar').classList.add('oculto');
   $('seguir').classList.add('oculto');
   $('ver').classList.remove('oculto');
-  $('aviso').textContent = 'Turno de ' + jugadores[turno].nombre + '. P谩sale el tel茅fono.';
+  $('aviso').textContent = 'Turno de ' + jugadores[turno].nombre + '. Pásale el teléfono.';
 }
 
 $('ver').onclick = () => {
@@ -500,11 +504,11 @@ $('ver').onclick = () => {
   if (!mano.some(sePuede)) $('pasar').classList.remove('oculto');
 };
 
-// Si la ficha cabe en puntas con n煤meros distintos, el jugador elige
+// Si la ficha cabe en puntas con números distintos, el jugador elige
 function elegir(i) {
   const ks = lados(jugadores[turno].mano[i]).sort((x, y) => x < 0 ? 0 : ramas[x].length - ramas[y].length);
   if (new Set(ks.map(k => puntas[k])).size < 2) return jugar(i, ks[0]);
-  $('aviso').textContent = '驴D贸nde la tiras? ';
+  $('aviso').textContent = '¿Dónde la tiras? ';
   ks.forEach(k => {
     const b = document.createElement('button');
     b.textContent = `${LADOS[k]} (${puntas[k]})`;
@@ -551,7 +555,7 @@ function quitarCartel() {
   if ($('cartel')) $('cartel').remove();
 }
 
-// Pasa al pr贸ximo que lleve; los que no llevan se saltan solos
+// Pasa al próximo que lleve; los que no llevan se saltan solos
 function siguiente() {
   const yo = turno, saltados = [];
   for (let k = 1; k <= jugadores.length; k++) {
@@ -561,10 +565,10 @@ function siguiente() {
     tapar();
     if (!saltados.length) return;
     const quienes = saltados.join(', ') + (saltados.length > 1 ? ' no llevan' : ' no lleva');
-    const texto = quienes + (i === yo ? '. Sigues t煤, ' : '. Sigue ') + jugadores[i].nombre;
+    const texto = quienes + (i === yo ? '. Sigues tú, ' : '. Sigue ') + jugadores[i].nombre;
     cartel(texto);
-    if (i === yo) $('ver').onclick(); // mismo jugador: no hay que pasar el tel茅fono
-    $('aviso').textContent = i === yo ? texto : texto + '. P谩sale el tel茅fono.';
+    if (i === yo) $('ver').onclick(); // mismo jugador: no hay que pasar el teléfono
+    $('aviso').textContent = i === yo ? texto : texto + '. Pásale el teléfono.';
     return;
   }
   terminar(); // nadie lleva: trancado
@@ -585,7 +589,7 @@ function terminar() {
   $('seguir').classList.remove('oculto');
   const p = jugadores[peor];
   $('aviso').textContent = p.puntos >= 100
-    ? `${p.nombre} lleg贸 a ${p.puntos} y pierde la partida`
+    ? `${p.nombre} llegó a ${p.puntos} y pierde la partida`
     : `${p.nombre} pierde la ronda y suma ${total} puntos`;
   $('seguir').textContent = p.puntos >= 100 ? 'Nueva partida' : 'Siguiente ronda';
 }
@@ -605,6 +609,21 @@ $('seguir').onclick = () => {
   <script src="mini3d.js"></script>
   <script src="avatar.js"></script>
   <script src="cuenta.js"></script>
+  <script>
+  // Logo propio (prueba las extensiones más comunes)
+  (function probar(lista) {
+    if (!lista.length) return;
+    var img = new Image();
+    img.onload = function () {
+      var t = document.querySelector('#inicio .logo');
+      if (!t) return;
+      img.alt = 'Doble Tres';
+      img.style.cssText = 'width:min(300px,80%);border-radius:24px;display:block;margin:auto';
+      t.replaceChildren(img);
+    };
+    img.onerror = function () { probar(lista.slice(1)); };
+    img.src = 'IMG_4255.' + lista[0];
+  })(['png', 'PNG', 'jpg', 'JPG', 'jpeg', 'JPEG']);
+  </script>
 </body>
 </html>
-
