@@ -203,3 +203,5 @@ document.addEventListener('DOMContentLoaded', () => {
     $('muestra').insertAdjacentHTML('beforebegin', '<small>El avatar 3D no pudo abrir en este navegador (' + e.message + ').</small>');
   }
 });
+
+})();
