@@ -1,4 +1,4 @@
-// Doble Tres Beta 18 — tema Liquid Glass (solo interfaz).
+// Doble Tres Beta 19 — tema Liquid Glass (solo interfaz).
 (() => {
 'use strict';
 const svg = d => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -92,7 +92,7 @@ opciones.append(novedades);
 const claves = ['amigos', 'pc', 'mundo', 'info', 'barras', 'nuevo'];
 const textos = ['Jugar con amigos', 'Contra la computadora', 'Jugar online', 'Cómo jugar', 'Estadísticas', 'Novedades'];
 [...opciones.children].forEach((b, i) => b.innerHTML = svg(I[claves[i]]) + `<span>${textos[i]}</span>›`);
-document.body.insertAdjacentHTML('beforeend', `<div id="cambios" class="modal oculto"><div class="panel"><h3>Novedades · Beta 18</h3>
+document.body.insertAdjacentHTML('beforeend', `<div id="cambios" class="modal oculto"><div class="panel"><h3>Novedades · Beta 19</h3>
 <ul style="text-align:left"><li>Perfil con tu nombre y cuenta para guardar estadísticas.</li><li>Mesa más grande, personajes, mensajes junto al jugador y persona de pie animada.</li><li>Nueva pantalla de inicio y mesa de cristal.</li><li>Fichas más sencillas y separadas.</li><li>Barra de acciones: menú, mezclar, pasar, fichas jugadas y chat.</li><li>Mejoras al chat de voz.</li><li>Online: ya no se borra la elección de lado y tu conexión se recupera sola.</li></ul><button data-x>Entendido</button></div></div>
 <div id="jugadas" class="modal oculto"><div class="panel"><h3>Fichas en la mesa</h3><div id="listaJugadas" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center"></div><button data-x>Cerrar</button></div></div>`);
 novedades.onclick = () => $('cambios').classList.remove('oculto');
@@ -100,7 +100,7 @@ document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('
 
 // Partida
 $('engrane').innerHTML = svg(I.engrane);
-document.querySelector('#juego .marca small').textContent = 'Beta 18';
+document.querySelector('#juego .marca small').textContent = 'Beta 19';
 document.querySelector('#juego .marca b').innerHTML = 'DOBLE <span>TRES</span>';
 const bandeja = document.createElement('div');
 bandeja.id = 'bandeja';
@@ -136,19 +136,38 @@ logo.onload = () => {
   titulo.replaceChildren(logo);
 };
 logo.src = 'logo.png';
+// Web Audio: en iPhone suena aunque el sonido no salga de un toque directo
+const Ctx = window.AudioContext || window.webkitAudioContext, ctx = Ctx && new Ctx();
 const pistas = {};
-['ficha', 'revolver', 'turno', 'paso', 'ganar'].forEach(n => {
-  const a = new Audio(n + '.mp3');
-  a.preload = 'auto';
-  a.oncanplaythrough = () => pistas[n] = a;
-  a.load();
-});
+let fondo = null;
 const activo = () => { try { return JSON.parse(localStorage.getItem('dt14'))?.sonido !== false; } catch (e) { return true; } };
+const conMusica = () => { try { return localStorage.getItem('dt-musica') !== 'no'; } catch (e) { return true; } };
+const fuente = (n, volumen) => {
+  const a = ctx.createBufferSource(), g = ctx.createGain();
+  a.buffer = pistas[n]; g.gain.value = volumen; a.connect(g).connect(ctx.destination);
+  return a;
+};
+function musica() {
+  const quiere = activo() && conMusica() && !document.hidden && ctx?.state === 'running' && pistas.fondo;
+  if (quiere && !fondo) { fondo = fuente('fondo', .25); fondo.loop = true; fondo.start(); }
+  else if (!quiere && fondo) { fondo.stop(); fondo = null; }
+}
+if (ctx) ['ficha', 'revolver', 'turno', 'paso', 'ganar', 'perder', 'boton', 'mensaje', 'fondo'].forEach(n =>
+  fetch(n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(d => ctx.decodeAudioData(d, b => { pistas[n] = b; musica(); })).catch(() => {}));
 const tocar = (n, espera = 0) => setTimeout(() => {
-  if (!activo() || !pistas[n]) return;
-  pistas[n].currentTime = 0;
-  pistas[n].play().catch(() => {});
+  if (activo() && ctx?.state === 'running' && pistas[n]) fuente(n, .8).start();
 }, espera);
+document.addEventListener('pointerdown', () => ctx?.resume().then(musica).catch(() => {}));
+document.addEventListener('visibilitychange', musica);
+document.addEventListener('click', e => { if (e.target.closest('button:not(.ficha)')) tocar('boton'); setTimeout(musica, 50); });
+document.addEventListener('change', () => setTimeout(musica, 50));
+document.addEventListener('dt-mensaje', () => tocar('mensaje'));
+const botonMusica = document.createElement('button');
+botonMusica.type = 'button';
+const rotulo = () => botonMusica.textContent = 'Melodía: ' + (conMusica() ? 'sí' : 'no');
+botonMusica.onclick = () => { try { localStorage.setItem('dt-musica', conMusica() ? 'no' : 'si'); } catch (e) {} rotulo(); musica(); };
+rotulo();
+$('cerrar').before(botonMusica);
 let repartiendo = false;
 const golpe = sonido, reparto = animarReparto, pintarT = pintar;
 sonido = espera => {
@@ -159,7 +178,7 @@ animarReparto = () => { repartiendo = true; reparto(); repartiendo = false; toca
 let turnoAntes = -1, finAntes = false;
 pintar = () => {
   pintarT();
-  if (fin && !finAntes) tocar('ganar', 400);
+  if (fin && !finAntes) tocar(jugadores[0]?.mano.length && window.DT14_ONLINE !== true && jugadores[0].ia === 0 && jugadores.slice(1).every(p => p.ia) ? 'perder' : 'ganar', 400);
   else if (!fin && turno !== turnoAntes && !jugadores[turno]?.ia) tocar('turno', 700);
   turnoAntes = turno; finAntes = fin;
 };
