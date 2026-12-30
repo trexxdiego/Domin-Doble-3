@@ -28,7 +28,6 @@ class PerspectiveCamera extends Obj {
 class Geo {
   constructor() { this.p = []; this.n = []; this.i = []; this.buffers = new Map(); }
   rejilla(nu, nv, punto) {
-    if (!HAY_GL) { if (nu > 7) nu = Math.ceil(nu / 2); if (nv > 7) nv = Math.ceil(nv / 2); }
     const base = this.p.length / 3;
     for (let b = 0; b <= nv; b++) for (let a = 0; a <= nu; a++) { const [p, n] = punto(a / nu, b / nv); this.p.push(...p); this.n.push(...n); }
     for (let b = 0; b < nv; b++) for (let a = 0; a < nu; a++) {
@@ -129,43 +128,55 @@ class Render2D {
   setPixelRatio(d) { this.densidad = Math.min(d, 2); }
   setSize(w, h) { const c = this.domElement; this.w = w; c.width = w * this.densidad; c.height = h * this.densidad; c.style.width = w + 'px'; c.style.height = h + 'px'; }
   render(escena, cam) {
-    if (this.w > 200) { if (performance.now() - this.ultimo < 90) return; this.ultimo = performance.now(); }
-    const c = this.domElement, x2 = c.getContext('2d'), VP = camara(cam), tris = [];
+    const c = this.domElement, x2 = c.getContext('2d'), VP = camara(cam), W = c.width, H = c.height;
+    const img = x2.createImageData(W, H), px = img.data, z = new Float32Array(W * H).fill(Infinity);
     const h = escena.children.find(o => o instanceof HemisphereLight);
     const soles = escena.children.filter(o => o instanceof DirectionalLight).map(s => ({ d: unir([s.position.x, s.position.y, s.position.z]), c: s.color }));
-    const mul = (m, x, y, z, w) => [0, 1, 2, 3].map(r => m[r] * x + m[r + 4] * y + m[r + 8] * z + m[r + 12] * w);
+    const mul = (m, a, b, d, w) => [0, 1, 2, 3].map(r => m[r] * a + m[r + 4] * b + m[r + 8] * d + m[r + 12] * w);
+    const uno = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const tri = (A, B, C) => {
+      const area = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]);
+      if (!area) return;
+      const x0 = Math.max(0, Math.floor(Math.min(A[0], B[0], C[0]))), x1 = Math.min(W - 1, Math.ceil(Math.max(A[0], B[0], C[0])));
+      const y0 = Math.max(0, Math.floor(Math.min(A[1], B[1], C[1]))), y1 = Math.min(H - 1, Math.ceil(Math.max(A[1], B[1], C[1])));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const a = ((B[0] - x - .5) * (C[1] - y - .5) - (B[1] - y - .5) * (C[0] - x - .5)) / area;
+        const b = ((C[0] - x - .5) * (A[1] - y - .5) - (C[1] - y - .5) * (A[0] - x - .5)) / area;
+        const g = 1 - a - b;
+        if (a < -.001 || b < -.001 || g < -.001) continue;
+        const p = a * A[2] + b * B[2] + g * C[2], k = y * W + x;
+        if (p >= z[k]) continue;
+        z[k] = p;
+        for (let n = 0; n < 3; n++) px[k * 4 + n] = a * A[3][n] + b * B[3][n] + g * C[3][n];
+        px[k * 4 + 3] = 255;
+      }
+    };
     const pintar = (o, padre) => {
       const m = por(padre, local(o));
       if (o instanceof Mesh) {
-        const g = o.geometry, P = [], S = [], N = [];
+        const g = o.geometry, V = [], brillo = (1 - o.material.roughness) * .45;
         for (let i = 0; i < g.p.length; i += 3) {
           const p = mul(m, g.p[i], g.p[i + 1], g.p[i + 2], 1), q = mul(VP, p[0], p[1], p[2], 1);
-          const n = mul(m, g.n[i], g.n[i + 1], g.n[i + 2], 0), l = Math.hypot(n[0], n[1], n[2]) || 1;
-          P.push(p); N.push([n[0] / l, n[1] / l, n[2] / l]);
-          S.push([(q[0] / q[3] + 1) * c.width / 2, (1 - q[1] / q[3]) * c.height / 2, q[2] / q[3]]);
-        }
-        for (let i = 0; i < g.i.length; i += 3) {
-          const [a, b, d] = [g.i[i], g.i[i + 1], g.i[i + 2]];
-          const n = [0, 1, 2].map(k => (N[a][k] + N[b][k] + N[d][k]) / 3);
-          if (n[0] * (cam.position.x - P[a][0]) + n[1] * (cam.position.y - P[a][1]) + n[2] * (cam.position.z - P[a][2]) <= 0) continue;
-          const t = (n[1] + 1) / 2;
-          const rgb = o.material.color.map((v, k) => {
-            let luz = h.suelo[k] + (h.cielo[k] - h.suelo[k]) * t;
-            soles.forEach(s => luz += s.c[k] * Math.max(0, n[0] * s.d[0] + n[1] * s.d[1] + n[2] * s.d[2]));
-            return Math.min(255, v * luz * 255) | 0;
+          const n = uno(mul(m, g.n[i], g.n[i + 1], g.n[i + 2], 0));
+          const ojo = uno([cam.position.x - p[0], cam.position.y - p[1], cam.position.z - p[2]]);
+          const borde = Math.pow(1 - Math.max(0, n[0] * ojo[0] + n[1] * ojo[1] + n[2] * ojo[2]), 3) * .22;
+          const luces = soles.map(s => {
+            const medio = uno([s.d[0] + ojo[0], s.d[1] + ojo[1], s.d[2] + ojo[2]]);
+            return { c: s.c, d: Math.max(0, n[0] * s.d[0] + n[1] * s.d[1] + n[2] * s.d[2]), e: Math.pow(Math.max(0, n[0] * medio[0] + n[1] * medio[1] + n[2] * medio[2]), 30) * brillo };
           });
-          tris.push([S[a][2] + S[b][2] + S[d][2], S[a], S[b], S[d], `rgb(${rgb})`]);
+          const rgb = o.material.color.map((v, k) => {
+            let luz = h.suelo[k] + (h.cielo[k] - h.suelo[k]) * (n[1] + 1) / 2, extra = borde;
+            luces.forEach(l => { luz += l.c[k] * l.d; extra += l.c[k] * l.e; });
+            return Math.min(255, (v * luz + extra) * 255);
+          });
+          V.push([(q[0] / q[3] + 1) * W / 2, (1 - q[1] / q[3]) * H / 2, q[2] / q[3], rgb]);
         }
+        for (let i = 0; i < g.i.length; i += 3) tri(V[g.i[i]], V[g.i[i + 1]], V[g.i[i + 2]]);
       }
       o.children.forEach(k => pintar(k, m));
     };
     escena.children.forEach(o => pintar(o, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
-    x2.clearRect(0, 0, c.width, c.height);
-    x2.lineWidth = .8; x2.lineJoin = 'round';
-    tris.sort((a, b) => b[0] - a[0]).forEach(([, a, b, d, color]) => {
-      x2.fillStyle = x2.strokeStyle = color;
-      x2.beginPath(); x2.moveTo(a[0], a[1]); x2.lineTo(b[0], b[1]); x2.lineTo(d[0], d[1]); x2.closePath(); x2.fill(); x2.stroke();
-    });
+    x2.putImageData(img, 0, 0);
   }
 }
 const HAY_GL = (() => { try { return !!document.createElement('canvas').getContext('webgl'); } catch (e) { return false; } })();

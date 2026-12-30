@@ -61,6 +61,7 @@ async function traer() {
     poner('dt14', JSON.stringify({ ...yo, stats, historial }));
     if (d.nombre) poner('dt-solo', d.nombre);
     if (d.av) poner('dt-av', d.av);
+    if (window.DT_FOTO?.(d.foto)) poner('dt-foto', d.foto);
     lista = true;
     await subir();
     // El juego lee los datos al abrir: recargar una vez si cambiaron (nunca en plena partida)
@@ -72,7 +73,7 @@ async function subir() {
   if (!usuario || !lista) return false;
   const d = local();
   try {
-    await F.set(nube(), { nombre: leer('dt-solo'), av: leer('dt-av') || '0,1,0,0', stats: d.stats || {}, historial: d.historial || [] });
+    await F.set(nube(), { nombre: leer('dt-solo'), av: leer('dt-av') || '0,1,0,0', foto: leer('dt-foto'), stats: d.stats || {}, historial: d.historial || [] });
     return true;
   } catch (e) { console.warn(e); estado('No se pudo guardar en la nube.'); return false; }
 }
@@ -92,7 +93,7 @@ $('cerrarSesion').onclick = async () => {
   await A.signOut(auth);
   // Para que otra persona no herede tus datos en este teléfono
   poner('dt14', JSON.stringify({ ...local(), stats: {}, historial: [], perfiles: [] }));
-  poner('dt-solo', ''); poner('dt-av', '');
+  poner('dt-solo', ''); poner('dt-av', ''); poner('dt-foto', '');
   sinIntro(); location.reload();
 };
 panel.querySelector('[data-listo]').addEventListener('click', subir);

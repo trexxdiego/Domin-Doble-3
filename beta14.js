@@ -100,7 +100,7 @@ const pintarBase=pintar;
 pintar=()=>{
  pintarBase();if(window.DT14_ONLINE===true)return;
  if(!fin){mostrado=false;return}if(mostrado)return;mostrado=true;
- const perdedor=jugadores.find(p=>p.puntos>=100);
+ const perdedor=jugadores.find(p=>p.puntos>=META);
  const filas=jugadores.map(p=>`<tr><td>${limpio(p.nombre)}</td><td>${p.mano.reduce((s,f)=>s+f[0]+f[1],0)}</td><td>+${p.rondas[p.rondas.length-1]||0}</td><td><b>${p.puntos}</b></td></tr>`).join('');
  if(perdedor)anotar(perdedor);
  setTimeout(()=>{if($('juego').classList.contains('oculto'))return;ventana(`<h3>${perdedor?limpio(perdedor.nombre)+' pierde la partida':'Fin de la ronda'}</h3><table class="resultado"><tr><th>Jugador</th><th>En mano</th><th>Suma</th><th>Total</th></tr>${filas}</table>`)},window.DT_ESPERA_RESULTADO||650);
