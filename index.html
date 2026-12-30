@@ -214,7 +214,7 @@ document.addEventListener('pointerdown', () => { try { motorAudio(); } catch (e)
 function sonido(espera) {
   try {
     const c = motorAudio();
-    if (!c) return;
+    if (!c) return sonidoArchivo(espera);
     const t = c.currentTime + espera / 1000;
     const n = Math.floor(c.sampleRate * 0.05), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n / 8));
@@ -227,6 +227,28 @@ function sonido(espera) {
     v2.gain.setValueAtTime(0.5, t); v2.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
     o.connect(v2).connect(c.destination);
     o.start(t); o.stop(t + 0.1);
+  } catch (e) {} // si no hay audio, el juego sigue
+}
+// Respaldo para teléfonos sin Web Audio (por ejemplo, iPhone en Modo hermético)
+function sonidoArchivo(espera) {
+  try {
+    const hz = 22050, mudo = Math.floor(hz * espera / 1000), golpe = Math.floor(hz * 0.08);
+    const total = mudo + golpe, v = new DataView(new ArrayBuffer(44 + total * 2));
+    const texto = (p, t) => [...t].forEach((c, i) => v.setUint8(p + i, c.charCodeAt(0)));
+    texto(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); texto(8, 'WAVEfmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, hz, true); v.setUint32(28, hz * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    texto(36, 'data'); v.setUint32(40, total * 2, true);
+    for (let i = 0; i < golpe; i++) {
+      const x = (Math.random() * 2 - 1) * Math.exp(-i / (golpe / 9)) * 0.6 + Math.sin(i * 0.35) * Math.exp(-i / (golpe / 5)) * 0.4;
+      v.setInt16(44 + (mudo + i) * 2, x * 32000, true);
+    }
+    const url = URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }));
+    const a = new Audio(url);
+    a.onended = () => URL.revokeObjectURL(url);
+    const r = a.play();
+    if (r) r.catch(() => {});
   } catch (e) {} // si no hay audio, el juego sigue
 }
 let ramas = [], puntas = []; // las 4 ramas y el número libre de cada una
