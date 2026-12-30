@@ -62,7 +62,12 @@ $('abrirChat').onclick = () => { $('chat').classList.toggle('oculto'); sinLeer =
 
 // ---------- Voz (directa entre teléfonos; Firebase solo los presenta) ----------
 let micro = null, miSesion = '', pares = {}, apagarVoz = [];
-const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+// TURN: retransmite la voz cuando los teléfonos no pueden conectarse directo (datos móviles).
+// Pega aquí tus credenciales: [{ urls: 'turn:SERVIDOR:3478', username: 'USUARIO', credential: 'CLAVE' }]
+const TURN = [];
+const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, ...TURN] };
+// Si el teléfono bloqueó el audio, se reintenta con el siguiente toque
+document.addEventListener('pointerdown', () => Object.values(pares).forEach(p => { if (p.audio.srcObject && p.audio.paused) p.audio.play().catch(() => {}); }));
 
 function cerrarPar(id) {
   const p = pares[id];
@@ -81,7 +86,15 @@ function crearPar(id, sesion) {
   micro.getTracks().forEach(t => pc.addTrack(t, micro));
   pc.ontrack = e => { audio.srcObject = e.streams[0]; const r = audio.play(); if (r) r.catch(() => {}); };
   pc.onicecandidate = e => { if (e.candidate) senal(id, { ice: e.candidate }); };
-  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') cartel('La voz no pudo conectar con un jugador.'); };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'connected') cartel('Voz conectada.');
+    if (pc.connectionState !== 'failed') return;
+    cartel('La voz no pudo conectar' + (TURN.length ? '.' : ': falta un servidor TURN.'));
+    if (S && S.miId < id && !p.reintento) {
+      p.reintento = true;
+      p.cola = p.cola.then(async () => { await pc.setLocalDescription(await pc.createOffer({ iceRestart: true })); senal(id, { sdp: pc.localDescription }); }).catch(e => console.warn('voz', e));
+    }
+  };
   return p;
 }
 async function recibirSenal(m) {
@@ -121,8 +134,10 @@ async function entrarVoz() {
     const { F } = S;
     await F.remove(ref('senal/' + S.miId));
     apagarVoz.push(F.onChildAdded(ref('senal/' + S.miId), snap => { recibirSenal(snap.val()); F.remove(snap.ref); }));
-    await F.onDisconnect(ref('voz/' + S.miId)).remove();
-    await F.set(ref('voz/' + S.miId), miSesion);
+    const anunciar = async () => { await F.onDisconnect(ref('voz/' + S.miId)).remove(); await F.set(ref('voz/' + S.miId), miSesion); };
+    await anunciar();
+    // Si se cae la señal, volver a anunciarse
+    apagarVoz.push(F.onValue(F.ref(S.db, '.info/connected'), s => { if (s.val() && micro) anunciar().catch(() => {}); }));
     apagarVoz.push(F.onValue(ref('voz'), snap => {
       const gente = snap.val() || {};
       Object.keys(pares).forEach(id => { if (gente[id] !== pares[id].sesion) cerrarPar(id); });
