@@ -7,7 +7,7 @@ const boton = $('online');
 let db, F, codigo = '', enLinea = false, soyAnfitrion = false;
 let miSeq = '', vistoSeq = '', ronda = 0, rondaVista = 0;
 let ultima = null, aviso = '', textoCartel = '', gente = [], desconectado = false;
-let claveVista = '', unsubConexion = null, unsubSala = null, presenceRef = null, publicarPendiente = false;
+let hostId = '', hayJuego = false, sinHost = 0, previo = null, claveVista = '', unsubConexion = null, unsubSala = null, presenceRef = null, publicarPendiente = false;
 let miId;
 try { miId = localStorage.getItem('dt-id'); } catch (e) {}
 if (!miId) miId = Math.random().toString(36).slice(2, 12);
@@ -24,7 +24,7 @@ panel.innerHTML = `<h3>Jugar online</h3>
   <p id="error" role="status"></p><button id="cerrarOnline">Volver</button>`;
 const error = t => $('error').textContent = t;
 const safeName = () => $('miNombre').value.replace(/[<>&"']/g, '').trim().slice(0,12) || 'Jugador';
-const yo = () => ({ id: miId, n: safeName(), c: $('miColor').value, av: localStorage.getItem('dt-av') || '0,1,0,0', online: true, visto: Date.now() });
+const yo = () => ({ id: miId, n: safeName(), c: $('miColor').value, av: localStorage.getItem('dt-av') || '0,1,0,0', online: true, visto: Date.now(), f: window.DT_FOTO?.(localStorage.getItem('dt-foto')) || '' });
 
 async function conectar() {
   if (db) return;
@@ -48,10 +48,12 @@ function actualizarPanel(d) {
   const pres = d.presencia || {};
   gente = gente.map(p => ({ ...p, online: pres[p.id] ? pres[p.id].online !== false : p.online !== false }));
   const conectados = gente.filter(p => p.online !== false);
+  hostId = d.host; hayJuego = !!d.s;
   soyAnfitrion = d.host === miId || (!d.host && gente[0]?.id === miId);
   $('lista').textContent = gente.map(p => `${p.n}${p.online === false ? ' (desconectado)' : ' (en línea)'}`).join(' · ');
   $('estadoSala').textContent = `${conectados.length} conectado(s) · ${gente.length}/4 puestos ocupados`;
-  $('comenzar').classList.toggle('oculto', !soyAnfitrion || conectados.length < 2 || !!d.s);
+  $('comenzar').classList.toggle('oculto', !soyAnfitrion || !!d.s);
+  $('opcSala').style.display = soyAnfitrion && !d.s ? 'flex' : 'none';
   $('reconectar').classList.toggle('oculto', miLugar() < 0 || !desconectado);
 }
 
@@ -126,7 +128,7 @@ $('entrar').onclick = () => intentar(async () => {
 function publicar() {
   if (!enLinea || desconectado || !codigo || publicarPendiente) return;
   publicarPendiente = true;
-  const s = { seq: miId + '-' + Date.now() + '-' + Math.random().toString(36).slice(2,6), ronda, mesa, ramas, puntas, turno, pases, fin, ultima, aviso, textoCartel,
+  const s = { seq: miId + '-' + Date.now() + '-' + Math.random().toString(36).slice(2,6), ronda, mesa, ramas, puntas, turno, pases, fin, ultima, aviso, textoCartel, meta: META, reloj: RELOJ,
     jug: jugadores.map(p => ({ mano:p.mano, puntos:p.puntos, rondas:p.rondas })) };
   // La transacción evita que dos teléfonos sustituyan una versión más nueva por otra antigua.
   F.runTransaction(F.ref(db, 'salas/' + codigo + '/s'), actual => {
@@ -134,7 +136,7 @@ function publicar() {
     if (anterior && anterior.seq && anterior.seq !== vistoSeq && anterior.seq !== miSeq) return;
     return JSON.stringify(s);
   }).then(r => { if (r.committed) { miSeq = s.seq; vistoSeq = s.seq; rondaVista = ronda; } else cartel('La partida cambió en otro dispositivo. Sincronizando…'); })
-    .catch(() => cartel('No se envió la jugada. Revisa tu conexión.'))
+    .catch(() => { cartel('Sin conexión: reintentando la jugada…'); setTimeout(publicar, 2500); })
     .finally(() => { publicarPendiente = false; });
 }
 
@@ -143,10 +145,13 @@ function recibir(s) {
   const nuevo = s.seq !== vistoSeq, primera = !vistoSeq;
   if (!nuevo) { vista(); return; }
   vistoSeq = s.seq;
+  if (s.seq !== miSeq && trampa(s)) setTimeout(() => cartel('⚠️ Jugada sospechosa: las fichas o los puntos no cuadran.'), 600);
+  previo = s;
   $('salaOnline').classList.add('oculto'); $('inicio').classList.add('oculto'); $('juego').classList.remove('oculto');
   if (s.seq !== miSeq) {
     ({ mesa, ramas, puntas, turno, pases, fin, ronda, aviso } = s);
-    jugadores = gente.map((p, i) => ({ nombre:p.n, color:p.c, av:p.av, foto:'', ...(s.jug[i] || {mano:[],puntos:0,rondas:[]}) }));
+    META = s.meta || 100; RELOJ = !!s.reloj;
+    jugadores = gente.map((p, i) => ({ nombre:p.n, color:p.c, av:p.av, ia:p.ia||0, foto:window.DT_FOTO?.(p.f)||'', ...(s.jug[i] || {mano:[],puntos:0,rondas:[]}) }));
     const repartio = ronda !== rondaVista; rondaVista = ronda;
     nueva = !primera && !repartio && s.ultima ? { ...s.ultima } : null;
     ultima = s.ultima;
@@ -155,6 +160,16 @@ function recibir(s) {
     if (s.textoCartel) cartelLocal(s.textoCartel);
   }
   vista();
+}
+
+// Detecta (no impide) estados imposibles: fichas repetidas, fichas nuevas en una mano o puntos cambiados
+function trampa(s) {
+  const id = t => [t[0], t[1]].sort().join('-');
+  const manos = s.jug.map(j => (j.mano || []).map(id));
+  const todas = [...(s.mesa || []).map(id), ...manos.flat()];
+  if (new Set(todas).size !== todas.length) return true;
+  if (!previo || previo.ronda !== s.ronda) return false;
+  return s.jug.some((j, i) => { const a = previo.jug[i]; return a && (manos[i].some(t => !(a.mano || []).map(id).includes(t)) || (!s.fin && j.puntos !== a.puntos)); });
 }
 
 function vista() {
@@ -168,7 +183,7 @@ function vista() {
   $('mano').innerHTML = ''; $('ver').classList.add('oculto');
   $('reiniciar').classList.toggle('oculto', !soyAnfitrion);
   $('seguir').classList.toggle('oculto', !fin || !soyAnfitrion);
-  $('seguir').textContent = jugadores.some(p => p.puntos >= 100) ? 'Nueva partida' : 'Siguiente ronda';
+  $('seguir').textContent = jugadores.some(p => p.puntos >= META) ? 'Nueva partida' : 'Siguiente ronda';
   $('pasar').classList.toggle('oculto', !meToca || jugadores[i].mano.some(sePuede));
   $('aviso').textContent = fin ? aviso : meToca ? 'Te toca' : 'Turno de ' + (jugadores[turno]?.nombre || 'otro jugador');
   jugadores[i].mano.forEach((f,k) => { const b = dibujar(f,'button'); b.disabled = !meToca || !sePuede(f); b.onclick = () => elegir(k); $('mano').append(b); });
@@ -198,7 +213,7 @@ async function salirSala() {
       if (!Array.isArray(arr)) return arr;
       const i=arr.findIndex(p=>p.id===miId); if(i>=0) arr[i]={...arr[i],online:false,visto:Date.now()}; return arr;
     });
-    if (soyAnfitrion) await F.set(F.ref(db,'salas/'+codigo+'/host'), gente.find(p=>p.id!==miId && p.online!==false)?.id || miId);
+    if (soyAnfitrion) await F.set(F.ref(db,'salas/'+codigo+'/host'), gente.find(p=>p.id!==miId && !p.ia && p.online!==false)?.id || miId);
   } catch(e) { console.warn(e); }
   if (unsubSala) { unsubSala(); unsubSala=null; }
   vistoSeq=''; miSeq=''; rondaVista=0; ronda=0; // para volver a ver la partida al reentrar
@@ -213,10 +228,35 @@ $('cerrarOnline').onclick = () => { if (enLinea) salirSala(); else $('salaOnline
 $('reconectar').onclick = () => intentar(async()=>{ await marcarPresencia(); desconectado=false; error('Reconectado.'); escuchar(); });
 
 $('comenzar').onclick = async () => {
-  if (!soyAnfitrion || gente.filter(p=>p.online!==false).length<2) return;
-  jugadores = gente.map(p=>({nombre:p.n,color:p.c,av:p.av,foto:'',puntos:0,rondas:[],mano:[]}));
+  if (!soyAnfitrion) return;
+  const humanos = gente.filter(p=>!p.ia), n = Math.min(+$('iaSala').value, 4 - humanos.length);
+  if (humanos.filter(p=>p.online!==false).length + n < 2) return error('Hacen falta 2 jugadores: invita a alguien o añade IA.');
+  const bots = Array.from({length:n}, (_, i) => ({ id:'ia'+i, n:'Compu '+(i+1), c:['#f08c00','#9c36b5'][i], av:['0,3,3,0,2,2,2','1,4,3,6,4,4,3'][i], ia:2, online:true }));
+  gente = [...humanos, ...bots];
+  try { await F.set(jugadoresSala(), gente); } catch (e) { return error('No se pudo añadir la IA.'); }
+  META = +$('metaSala').value; RELOJ = $('relojSala').checked;
+  jugadores = gente.map(p=>({nombre:p.n,color:p.c,av:p.av,ia:p.ia||0,foto:window.DT_FOTO?.(p.f)||'',puntos:0,rondas:[],mano:[]}));
   $('salaOnline').classList.add('oculto'); $('inicio').classList.add('oculto'); $('juego').classList.remove('oculto');
   mover(repartir); vista();
 };
+// La IA la mueve el teléfono del anfitrión; con reloj, también el turno de quien se desconectó
+let ausente = 0;
+window.DT_GENTE = () => enLinea ? { gente, anfitrion: soyAnfitrion, jugando: hayJuego } : null;
+// Si quien creó la sala pierde la señal, pasa al siguiente conectado
+setInterval(() => {
+  if (!enLinea || desconectado || !codigo) return;
+  const h = gente.find(p => p.id === hostId);
+  sinHost = h && h.online === false ? sinHost + 1 : 0;
+  if (sinHost >= 3 && gente.find(p => !p.ia && p.online !== false)?.id === miId) { sinHost = 0; F.set(F.ref(db, 'salas/' + codigo + '/host'), miId).catch(() => {}); }
+}, 3000);
+window.DT_ID_TURNO = () => gente[turno]?.id;
+window.DT_MI_TURNO = () => !desconectado && turno === miLugar();
+setInterval(() => {
+  const p = jugadores[turno];
+  if (!enLinea || desconectado || !soyAnfitrion || fin || !p || publicarPendiente || $('reparto')) return;
+  const fuera = RELOJ && gente[turno]?.online === false;
+  ausente = fuera ? ausente + 1 : 0;
+  if (p.ia || ausente > 6) { ausente = 0; window.DT_AUTO(); }
+}, 1600);
 boton.onclick = () => $('salaOnline').classList.remove('oculto');
 })();
