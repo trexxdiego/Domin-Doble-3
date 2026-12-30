@@ -43,8 +43,9 @@ function mostrar(m, nuevo) {
   $('mensajes').append(p);
   $('mensajes').scrollTop = $('mensajes').scrollHeight;
   if (nuevo && m.de !== S.miId && $('chat').classList.contains('oculto')) {
-    sinLeer++; globo(); cartel(String(m.n).slice(0, 12) + ': ' + m.t.slice(0, 60));
+    sinLeer++; globo();
   }
+  if (nuevo) document.dispatchEvent(new CustomEvent('dt-mensaje', { detail: m }));
 }
 function enviar(texto) {
   const t = texto.trim().slice(0, 120);
