@@ -24,7 +24,7 @@ panel.innerHTML = `<h3>Jugar online</h3>
   <p id="error" role="status"></p><button id="cerrarOnline">Volver</button>`;
 const error = t => $('error').textContent = t;
 const safeName = () => $('miNombre').value.replace(/[<>&"']/g, '').trim().slice(0,12) || 'Jugador';
-const yo = () => ({ id: miId, n: safeName(), c: $('miColor').value, online: true, visto: Date.now() });
+const yo = () => ({ id: miId, n: safeName(), c: $('miColor').value, av: localStorage.getItem('dt-av') || '0,1,0,0', online: true, visto: Date.now() });
 
 async function conectar() {
   if (db) return;
@@ -146,7 +146,7 @@ function recibir(s) {
   $('salaOnline').classList.add('oculto'); $('inicio').classList.add('oculto'); $('juego').classList.remove('oculto');
   if (s.seq !== miSeq) {
     ({ mesa, ramas, puntas, turno, pases, fin, ronda, aviso } = s);
-    jugadores = gente.map((p, i) => ({ nombre:p.n, color:p.c, foto:'', ...(s.jug[i] || {mano:[],puntos:0,rondas:[]}) }));
+    jugadores = gente.map((p, i) => ({ nombre:p.n, color:p.c, av:p.av, foto:'', ...(s.jug[i] || {mano:[],puntos:0,rondas:[]}) }));
     const repartio = ronda !== rondaVista; rondaVista = ronda;
     nueva = !primera && !repartio && s.ultima ? { ...s.ultima } : null;
     ultima = s.ultima;
@@ -214,7 +214,7 @@ $('reconectar').onclick = () => intentar(async()=>{ await marcarPresencia(); des
 
 $('comenzar').onclick = async () => {
   if (!soyAnfitrion || gente.filter(p=>p.online!==false).length<2) return;
-  jugadores = gente.map(p=>({nombre:p.n,color:p.c,foto:'',puntos:0,rondas:[],mano:[]}));
+  jugadores = gente.map(p=>({nombre:p.n,color:p.c,av:p.av,foto:'',puntos:0,rondas:[],mano:[]}));
   $('salaOnline').classList.add('oculto'); $('inicio').classList.add('oculto'); $('juego').classList.remove('oculto');
   mover(repartir); vista();
 };
