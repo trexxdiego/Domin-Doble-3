@@ -107,10 +107,6 @@ body.clasica .mitad i.p{background:#111}
 </style>
 </head>
 <body>
-<div id="intro" role="status" aria-label="Cargando Doble Tres" style="position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;gap:22px;align-items:center;justify-content:center;background:#05060a;color:#fff;font:italic 900 34px system-ui;transition:opacity .5s">
-<style>#intro .fila{display:flex;gap:10px}#intro i{width:30px;height:56px;border-radius:7px;background:linear-gradient(#111 0 0) center/70% 3px no-repeat,radial-gradient(circle,#111 3px,transparent 4px) 50% 20%/100% 50% #f4f5fa;animation:salta 1s ease-in-out infinite}#intro i:nth-child(2){animation-delay:.12s}#intro i:nth-child(3){animation-delay:.24s}#intro i:nth-child(4){animation-delay:.36s}@keyframes salta{50%{transform:translateY(-18px) rotate(10deg)}}</style>
-<div class="fila"><i></i><i></i><i></i><i></i></div><div>DOBLE <span style="color:#ff2f43">TRES</span></div></div>
-<script>setTimeout(function(){var i=document.getElementById('intro');i.style.opacity=0;i.style.pointerEvents='none';setTimeout(function(){i.remove()},500)},2200)</script>
 <script src="intro.js"></script>
 
 <button id="engrane">⚙️</button>
