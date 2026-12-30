@@ -28,6 +28,7 @@ class PerspectiveCamera extends Obj {
 class Geo {
   constructor() { this.p = []; this.n = []; this.i = []; this.buffers = new Map(); }
   rejilla(nu, nv, punto) {
+    if (!HAY_GL) { if (nu > 7) nu = Math.ceil(nu / 2); if (nv > 7) nv = Math.ceil(nv / 2); }
     const base = this.p.length / 3;
     for (let b = 0; b <= nv; b++) for (let a = 0; a <= nu; a++) { const [p, n] = punto(a / nu, b / nv); this.p.push(...p); this.n.push(...n); }
     for (let b = 0; b < nv; b++) for (let a = 0; a < nu; a++) {
@@ -122,8 +123,55 @@ vec3 t=mix(suelo,cielo,n.y*.5+.5),s=vec3(0.);
 for(int i=0;i<2;i++){float d=max(dot(n,dir[i]),0.);t+=luz[i]*d;s+=luz[i]*pow(max(dot(n,normalize(dir[i]+v)),0.),28.)*step(0.001,d);}
 gl_FragColor=vec4(color*t*.82+s*brillo,1.);}`;
 
+// Sin WebGL se dibuja el mismo muñeco en 2D, triángulo por triángulo
+class Render2D {
+  constructor() { this.domElement = document.createElement('canvas'); this.densidad = 1; this.ultimo = 0; }
+  setPixelRatio(d) { this.densidad = Math.min(d, 2); }
+  setSize(w, h) { const c = this.domElement; this.w = w; c.width = w * this.densidad; c.height = h * this.densidad; c.style.width = w + 'px'; c.style.height = h + 'px'; }
+  render(escena, cam) {
+    if (this.w > 200) { if (performance.now() - this.ultimo < 90) return; this.ultimo = performance.now(); }
+    const c = this.domElement, x2 = c.getContext('2d'), VP = camara(cam), tris = [];
+    const h = escena.children.find(o => o instanceof HemisphereLight);
+    const soles = escena.children.filter(o => o instanceof DirectionalLight).map(s => ({ d: unir([s.position.x, s.position.y, s.position.z]), c: s.color }));
+    const mul = (m, x, y, z, w) => [0, 1, 2, 3].map(r => m[r] * x + m[r + 4] * y + m[r + 8] * z + m[r + 12] * w);
+    const pintar = (o, padre) => {
+      const m = por(padre, local(o));
+      if (o instanceof Mesh) {
+        const g = o.geometry, P = [], S = [], N = [];
+        for (let i = 0; i < g.p.length; i += 3) {
+          const p = mul(m, g.p[i], g.p[i + 1], g.p[i + 2], 1), q = mul(VP, p[0], p[1], p[2], 1);
+          const n = mul(m, g.n[i], g.n[i + 1], g.n[i + 2], 0), l = Math.hypot(n[0], n[1], n[2]) || 1;
+          P.push(p); N.push([n[0] / l, n[1] / l, n[2] / l]);
+          S.push([(q[0] / q[3] + 1) * c.width / 2, (1 - q[1] / q[3]) * c.height / 2, q[2] / q[3]]);
+        }
+        for (let i = 0; i < g.i.length; i += 3) {
+          const [a, b, d] = [g.i[i], g.i[i + 1], g.i[i + 2]];
+          const n = [0, 1, 2].map(k => (N[a][k] + N[b][k] + N[d][k]) / 3);
+          if (n[0] * (cam.position.x - P[a][0]) + n[1] * (cam.position.y - P[a][1]) + n[2] * (cam.position.z - P[a][2]) <= 0) continue;
+          const t = (n[1] + 1) / 2;
+          const rgb = o.material.color.map((v, k) => {
+            let luz = h.suelo[k] + (h.cielo[k] - h.suelo[k]) * t;
+            soles.forEach(s => luz += s.c[k] * Math.max(0, n[0] * s.d[0] + n[1] * s.d[1] + n[2] * s.d[2]));
+            return Math.min(255, v * luz * 255) | 0;
+          });
+          tris.push([S[a][2] + S[b][2] + S[d][2], S[a], S[b], S[d], `rgb(${rgb})`]);
+        }
+      }
+      o.children.forEach(k => pintar(k, m));
+    };
+    escena.children.forEach(o => pintar(o, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
+    x2.clearRect(0, 0, c.width, c.height);
+    x2.lineWidth = .8; x2.lineJoin = 'round';
+    tris.sort((a, b) => b[0] - a[0]).forEach(([, a, b, d, color]) => {
+      x2.fillStyle = x2.strokeStyle = color;
+      x2.beginPath(); x2.moveTo(a[0], a[1]); x2.lineTo(b[0], b[1]); x2.lineTo(d[0], d[1]); x2.closePath(); x2.fill(); x2.stroke();
+    });
+  }
+}
+const HAY_GL = (() => { try { return !!document.createElement('canvas').getContext('webgl'); } catch (e) { return false; } })();
 class WebGLRenderer {
   constructor(opciones = {}) {
+    if (!HAY_GL) return new Render2D();
     this.domElement = document.createElement('canvas');
     const gl = this.gl = this.domElement.getContext('webgl', { antialias: opciones.antialias, alpha: opciones.alpha, preserveDrawingBuffer: opciones.preserveDrawingBuffer });
     if (!gl) throw new Error('Este teléfono no tiene WebGL activo');
