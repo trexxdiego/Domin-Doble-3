@@ -423,7 +423,7 @@ function pintar() {
 // Coloca las fichas. Al llegar al borde, la fila dobla; solo se achican si ya no caben.
 function acomodar(ancho, alto) {
   if (!mesa.length) return { escala: 1, fichas: [] };
-  const CORTO = 31, LARGO = 60, HUECO = 2;
+  const CORTO = 31, LARGO = 60, HUECO = 4;
   const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // arriba, derecha, abajo, izquierda
   for (let escala = 1; ; escala -= 0.05) {
     const ultimoIntento = escala <= 0.35;
@@ -600,5 +600,6 @@ $('seguir').onclick = () => {
   <script src="chat.js"></script>
   <script src="menu.js"></script>
   <script src="diseno.js"></script>
+  <script src="tema.js"></script>
 </body>
 </html>
