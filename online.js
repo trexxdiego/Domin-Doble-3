@@ -7,7 +7,7 @@ const boton = $('online');
 let db, F, codigo = '', enLinea = false, soyAnfitrion = false;
 let miSeq = '', vistoSeq = '', ronda = 0, rondaVista = 0;
 let ultima = null, aviso = '', textoCartel = '', gente = [], desconectado = false;
-let unsubSala = null, presenceRef = null, publicarPendiente = false;
+let claveVista = '', unsubConexion = null, unsubSala = null, presenceRef = null, publicarPendiente = false;
 let miId;
 try { miId = localStorage.getItem('dt-id'); } catch (e) {}
 if (!miId) miId = Math.random().toString(36).slice(2, 12);
@@ -72,6 +72,9 @@ function escuchar() {
   $('entrada').classList.add('oculto'); $('espera').classList.remove('oculto');
   $('verCodigo').textContent = codigo;
   if (unsubSala) unsubSala();
+  if (unsubConexion) unsubConexion();
+  // Al volver la señal, marcarse de nuevo como conectado
+  unsubConexion = F.onValue(F.ref(db, '.info/connected'), s => { if (s.val() && !desconectado) marcarPresencia().catch(e => console.warn(e)); });
   window.DT_SALA = { F, db, codigo, miId, nombre: () => gente.find(p => p.id === miId)?.n || safeName(), color: () => $('miColor').value };
   document.dispatchEvent(new Event('dt-sala'));
   unsubSala = F.onValue(sala(), snap => {
@@ -158,6 +161,10 @@ function vista() {
   const i = miLugar();
   if (i < 0 || !jugadores[i]) return;
   const meToca = i === turno && !fin && !desconectado;
+  // No redibujar si nada cambió (un mensaje no debe borrar "¿Dónde la tiras?")
+  const clave = JSON.stringify([codigo, vistoSeq, turno, fin, jugadores[i].mano, desconectado, soyAnfitrion]);
+  if (clave === claveVista && $('mano').children.length) return;
+  claveVista = clave;
   $('mano').innerHTML = ''; $('ver').classList.add('oculto');
   $('reiniciar').classList.toggle('oculto', !soyAnfitrion);
   $('seguir').classList.toggle('oculto', !fin || !soyAnfitrion);
@@ -184,6 +191,7 @@ $('reiniciar').onclick = () => enLinea ? preguntar('¿Reiniciar la partida? Los 
 async function salirSala() {
   if (!enLinea || !codigo) { $('juego').classList.add('oculto'); $('inicio').classList.remove('oculto'); $('salaOnline').classList.add('oculto'); return; }
   desconectado = true;
+  if (unsubConexion) { unsubConexion(); unsubConexion = null; }
   try {
     await F.update(onlineRef(), { online:false, visto:F.serverTimestamp() });
     await F.runTransaction(jugadoresSala(), arr => {
