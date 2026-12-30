@@ -116,7 +116,7 @@ function armar() {
   };
 
   // Editor
-  const vista = estudio(240, 280);
+  const vista = estudio(170, 200);
   vista.cam.position.set(0, -.35, 6.6); vista.cam.lookAt(0, -.55, 0);
   let mio = '0,1,1,0,0,1,0,0,0,0,0', cat = 0, figuraViva = null, giro = 0, saludo = 0;
   try { mio = normal(localStorage.getItem('dt-av') || mio).join(); } catch (e) {}
@@ -159,6 +159,8 @@ function armar() {
     poner(); menu(); saludo = performance.now() + 1500;
   };
   function animar(ms) {
+    if (ms - (animar.ult || 0) < 70 && !$('personaje').classList.contains('oculto')) return requestAnimationFrame(animar);
+    animar.ult = ms;
     if ($('personaje').classList.contains('oculto')) return;
     const { brazos, ojos, c } = figuraViva.userData, saluda = ms < saludo;
     figuraViva.rotation.y = giro + Math.sin(ms / 2200) * .15;
@@ -178,10 +180,27 @@ function armar() {
   // Mesa
   const rivales = ['1,2,0,4,1,1,0', '0,3,3,0,2,2,2', '1,4,3,6,4,4,3'];
   const pintar3d = pintar;
+  // Cuerpo entero para quien va perdiendo
+  const entero = estudio(70, 120), cuerpos = {};
+  entero.cam.position.set(0, -.4, 6.8); entero.cam.lookAt(0, -.45, 0);
+  const cuerpo = codigo => {
+    if (!cuerpos[codigo]) { const f = figura(codigo); entero.e.add(f); entero.r.render(entero.e, entero.cam); cuerpos[codigo] = entero.r.domElement.toDataURL(); entero.e.remove(f); limpiar(f); }
+    return cuerpos[codigo];
+  };
+  window.DT_CARA = retrato;
   const vestir = () => document.querySelectorAll('#marcador .jug').forEach((d, i) => {
     const p = jugadores[i], c = d.querySelector('.foto');
     const av = p.av || (window.DT14_ONLINE ? '' : p.ia ? rivales[(i + 2) % 3] : i === 0 ? mio : '');
-    if (!av || p.foto) return;
+    if (!av) return;
+    const palo = d.querySelector('svg.depie');
+    if (palo) {
+      const yo = new Image();
+      yo.className = 'depie'; yo.alt = p.nombre + ' de pie';
+      yo.src = cuerpo(!p.ia && !window.DT14_ONLINE ? localStorage.getItem('dt-av') || mio : av);
+      palo.replaceWith(yo);
+      yo.animate([{ transform: 'rotate(-7deg)' }, { transform: 'rotate(7deg) translateY(-3px)' }], { duration: 900, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+    }
+    if (p.foto) return;
     if (!p.ia && !window.DT14_ONLINE) try { c.style.backgroundImage = `url(${retrato(localStorage.getItem('dt-av') || mio)})`; } catch (e) {}
     else c.style.backgroundImage = `url(${retrato(av)})`;
     c.textContent = '';
@@ -190,7 +209,7 @@ function armar() {
   pintar = () => { pintar3d(); vestir(); };
 }
 const css = document.createElement('style');
-css.textContent = '#editor3d{width:100%;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}#catAv,#opAv{gap:6px!important}#editor3d button{font-size:13px;padding:8px 11px}';
+css.textContent = 'img.depie{width:44px!important;height:76px!important;object-fit:contain;transform-origin:50% 100%;top:2px!important}#editor3d{width:100%;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}#catAv,#opAv{gap:6px!important}#editor3d button{font-size:13px;padding:8px 11px}';
 document.head.append(css);
 // El 3D viene dentro del juego (mini3d.js): funciona sin descargar nada.
 // Se espera a que carguen los demás archivos antes de armar el editor.
