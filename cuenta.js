@@ -30,7 +30,41 @@ $('perfilNombre').oninput = () => {
 };
 
 let A, F, auth, db, usuario = null, lista = false;
-const estado = t => $('estadoCuenta').textContent = t;
+const estado = t => { $('estadoCuenta').textContent = t; if ($('estadoAcceso')) $('estadoAcceso').textContent = t; };
+
+// ---------- Pantalla de acceso al abrir el juego ----------
+// Solo se recuerda el correo en el teléfono; la contraseña nunca la guarda el juego
+css.textContent += '#acceso form{display:flex;flex-direction:column;gap:8px;width:100%}#acceso input{font-size:16px;width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #fff5;background:#ffffff1f;color:#fff}#acceso input::placeholder{color:#fff9}#sugerida{display:flex;flex-direction:column;gap:2px;align-items:center;width:100%;word-break:break-all}';
+document.head.append(css);
+document.body.insertAdjacentHTML('beforeend', `<div id="acceso" class="modal oculto"><div class="panel">
+<h3 id="tituloAcceso"></h3><p id="textoAcceso"></p>
+<div id="sugerida"><small>Tu cuenta</small><b></b></div>
+<form id="formAcceso">
+<input type="email" name="email" autocapitalize="off" autocomplete="username" id="correoAcceso" placeholder="Correo" required>
+<input type="password" name="password" autocomplete="current-password" id="claveAcceso" placeholder="Contraseña (mínimo 6)" minlength="6" required>
+<button type="submit" id="entrarAcceso">Entrar</button>
+</form>
+<div class="barra"><button type="button" id="crearAcceso">Crear cuenta</button><button type="button" id="olvideAcceso">Olvidé mi clave</button></div>
+<button type="button" id="otraCuenta">Usar otra cuenta</button>
+<button type="button" id="luego">Ahora no</button>
+<small id="estadoAcceso" role="status"></small></div></div>`);
+const cerrarAcceso = () => $('acceso').classList.add('oculto');
+function pintarAcceso() {
+  const c = leer('dt-correo');
+  $('tituloAcceso').textContent = c ? '¡Hola de nuevo!' : 'Bienvenido a Doble Tres';
+  $('textoAcceso').textContent = c ? 'Escribe tu contraseña para entrar.' : 'Entra con tu correo para guardar tus estadísticas.';
+  $('correoAcceso').value = c;
+  $('sugerida').querySelector('b').textContent = c;
+  [['sugerida', !c], ['otraCuenta', !c], ['correoAcceso', !!c], ['crearAcceso', !!c]].forEach(([id, ocultar]) => $(id).classList.toggle('oculto', ocultar));
+}
+function ofrecerAcceso() {
+  try { if (sessionStorage.getItem('dt-luego')) return; } catch (e) {}
+  // No interrumpir una partida ni la sala online
+  if (!$('juego').classList.contains('oculto') || !$('salaOnline').classList.contains('oculto')) return;
+  pintarAcceso(); $('acceso').classList.remove('oculto');
+}
+$('luego').onclick = () => { try { sessionStorage.setItem('dt-luego', '1'); } catch (e) {} cerrarAcceso(); };
+$('otraCuenta').onclick = () => { poner('dt-correo', ''); $('claveAcceso').value = ''; estado(''); pintarAcceso(); };
 const nube = () => F.ref(db, 'usuarios/' + usuario.uid);
 async function conectar() {
   if (auth) return;
@@ -47,7 +81,8 @@ async function conectar() {
     $('fuera').style.display = u ? 'none' : 'contents';
     $('dentro').classList.toggle('oculto', !u);
     $('quien').textContent = u ? u.email : '';
-    if (u) traer();
+    if (u) { poner('dt-correo', u.email); cerrarAcceso(); traer(); }
+    else ofrecerAcceso();
   });
 }
 // Junta lo de la nube con lo del teléfono
@@ -80,14 +115,18 @@ async function subir() {
 const errores = { 'auth/email-already-in-use': 'Ese correo ya tiene cuenta.', 'auth/invalid-email': 'El correo no es válido.',
   'auth/weak-password': 'La contraseña necesita 6 caracteres o más.', 'auth/invalid-credential': 'Correo o contraseña incorrectos.',
   'auth/operation-not-allowed': 'Falta activar correo y contraseña en Firebase.' };
-const intentar = async hacer => {
+const intentar = async (hacer, campoCorreo = 'correo', campoClave = 'clave') => {
   estado('Conectando…');
-  try { await conectar(); await hacer($('correo').value.trim(), $('clave').value); }
+  try { await conectar(); await hacer($(campoCorreo).value.trim(), $(campoClave).value); }
   catch (e) { estado(errores[e.code] || 'No se pudo conectar.'); }
 };
 $('ingresar').onclick = () => intentar((c, k) => A.signInWithEmailAndPassword(auth, c, k));
 $('registrar').onclick = () => intentar((c, k) => A.createUserWithEmailAndPassword(auth, c, k));
 $('olvide').onclick = () => intentar(async c => { await A.sendPasswordResetEmail(auth, c); estado('Si la cuenta existe, te llegará un correo.'); });
+const desdeAcceso = hacer => intentar(hacer, 'correoAcceso', 'claveAcceso');
+$('formAcceso').onsubmit = e => { e.preventDefault(); desdeAcceso((c, k) => A.signInWithEmailAndPassword(auth, c, k)); };
+$('crearAcceso').onclick = () => { if ($('formAcceso').reportValidity()) desdeAcceso((c, k) => A.createUserWithEmailAndPassword(auth, c, k)); };
+$('olvideAcceso').onclick = () => desdeAcceso(async c => { await A.sendPasswordResetEmail(auth, c); estado('Si la cuenta existe, te llegará un correo.'); });
 $('cerrarSesion').onclick = async () => {
   if (!await subir()) return estado('No cierro la sesión: tus datos aún no se guardaron.');
   await A.signOut(auth);
