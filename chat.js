@@ -7,59 +7,195 @@ estilo.textContent = `
 #botonesChat button{width:48px;height:48px;padding:0;border-radius:50%;font-size:20px;position:relative}
 #botonesChat button.activo{background:#2b8a3e}
 #globo{position:absolute;top:-4px;right:-4px;background:#e03131;border-radius:999px;font-size:11px;min-width:18px;line-height:18px}
-#chat{position:fixed;left:8px;right:8px;bottom:64px;z-index:7;max-width:440px;margin:0 auto;background:#10291ee8;border:1px solid #ffffff40;border-radius:18px;padding:10px}
-#mensajes{height:34vh;overflow-y:auto;text-align:left;font-size:14px}
-#mensajes p{margin:4px 0;overflow-wrap:anywhere}
-#rapidos{display:flex;gap:4px;overflow-x:auto;margin:6px 0}
-#rapidos button{padding:4px 10px;font-size:13px;white-space:nowrap}
-#formChat{display:flex;gap:6px}
-#formChat input{flex:1;min-width:0}
-body.enSala{padding-bottom:70px}`;
+body.enSala{padding-bottom:70px}
+#chat{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));background:radial-gradient(120% 60% at 100% 45%,#10306a88,transparent),radial-gradient(90% 50% at 90% 100%,#3a1a5a77,transparent),#060b18}
+#chat.oculto{display:none}
+#chat>*{width:100%;max-width:480px;margin:0 auto}
+.cabeza{display:flex;align-items:center;gap:10px}
+.cabeza b{flex:1;text-align:left;font-size:17px}
+body #chat button:not(.ficha){flex:none;margin:0;padding:0;width:42px;height:42px;border-radius:50%!important;display:flex;align-items:center;justify-content:center;background:#16213a!important;border:1px solid #ffffff22!important;box-shadow:none!important;color:#fff;font-size:18px}
+body #chat button.cerrarX{position:static;margin:0}
+body #chat button#grabar{width:48px;height:48px;background:#2f6bf0!important;box-shadow:0 0 16px #2f6bf0aa!important}
+body #chat button#grabar.grabando{background:#e03131!important;box-shadow:0 0 18px #e03131!important}
+#mensajes{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;font-size:15px;text-align:left}
+.bienvenida{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;background:#121b30;border:1px solid #ffffff1f}
+.bienvenida svg{width:34px;height:34px;flex:none;fill:none;stroke:#dbe4ff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.bienvenida b{display:block}.bienvenida span{opacity:.7;font-size:13px}
+.msg{display:flex;align-items:flex-end;gap:8px;align-self:flex-start;max-width:86%}
+.msg.mio{align-self:flex-end;flex-direction:row-reverse}
+.cara{width:40px;height:40px;flex:none;border-radius:50%;background:#1c2942 center/cover;border:2px solid #51cf66;display:flex;align-items:center;justify-content:center;font-weight:800}
+.mio .cara{border-color:#4dabf7;box-shadow:0 0 10px #4dabf7aa}
+.burbuja{min-width:0;padding:8px 14px 6px;border-radius:18px 18px 18px 4px;background:#121b30;border:1px solid #ffffff22;overflow-wrap:anywhere}
+.mio .burbuja{background:#132a55;border-color:#4dabf755;border-radius:18px 18px 4px 18px}
+.burbuja b{display:block;font-size:13px;color:#69db7c}.mio .burbuja b{color:#4dc4ff}
+.burbuja time{display:block;text-align:right;font-size:11px;opacity:.6;margin-top:2px}
+.nota{display:flex;align-items:center;gap:10px;padding:4px 0}
+body #chat .nota button:not(.ficha){background:#37b27a!important}
+body #chat .mio .nota button:not(.ficha){background:#2f6bf0!important}
+.ondas{display:flex;align-items:center;gap:2px;height:30px}
+.ondas i{width:3px;border-radius:2px;background:#ffffff66}
+.ondas i.ya{background:#fff}
+.nota small{opacity:.8}
+.nuevos{display:flex;align-items:center;gap:8px;font-size:12px;opacity:.8}
+.nuevos::before,.nuevos::after{content:'';flex:1;height:1px;background:#ffffff33}
+#rapidos{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#rapidos.oculto{display:none}
+body #chat #rapidos button:not(.ficha){width:auto;min-width:42px;padding:0 14px;border-radius:999px!important;font-size:15px}
+#estadoChat{text-align:center;font-size:12px;min-height:15px;color:#ffd43b}
+#formChat{display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;background:#0f172b;border:1px solid #ffffff1f}
+#formChat input{flex:1;min-width:0;height:44px;border-radius:999px;font-size:16px;text-align:left;padding:0 16px}`;
 document.head.append(estilo);
 document.body.insertAdjacentHTML('beforeend', `
 <div id="botonesChat" class="oculto">
   <button id="colgar" class="oculto" aria-label="Salir de la voz">📵</button>
-  <button id="micro" aria-label="Hablar">🎤</button>
+  <button id="micro" aria-label="Hablar en vivo">🎤</button>
   <button id="abrirChat" aria-label="Mensajes">💬<span id="globo" class="oculto"></span></button>
 </div>
 <div id="chat" class="oculto">
+  <div class="cabeza"><b>Chat de la sala</b><button type="button" class="cerrarX" aria-label="Cerrar">✕</button></div>
   <div id="mensajes"></div>
-  <div id="rapidos"></div>
-  <form id="formChat"><input type="text" id="texto" maxlength="120" placeholder="Escribe un mensaje" autocomplete="off"><button>Enviar</button></form>
+  <div id="estadoChat" role="status"></div>
+  <div id="rapidos" class="oculto"></div>
+  <form id="formChat">
+    <button type="button" id="masChat" aria-label="Frases rápidas">＋</button>
+    <input type="text" id="texto" maxlength="120" placeholder="Escribe un mensaje..." autocomplete="off">
+    <button type="button" id="caritas" aria-label="Emojis">☺</button>
+    <button type="button" id="grabar" aria-label="Grabar nota de voz"></button>
+  </form>
 </div>`);
+const dibujoMicro = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>';
+const dibujoEnviar = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg>';
 
 let S = null, apagar = [], sinLeer = 0;
 const ref = ruta => S.F.ref(S.db, 'salas/' + S.codigo + '/' + ruta);
 
 // ---------- Mensajes ----------
 function globo() { $('globo').textContent = sinLeer; $('globo').classList.toggle('oculto', !sinLeer); }
+const hora = h => new Date(h || Date.now()).toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' });
+const audioOk = a => typeof a === 'string' && a.length < 700000 && /^data:audio\/(mp4|webm|ogg)[^,]*;base64,[A-Za-z0-9+/=]+$/.test(a);
+const estadoChat = t => $('estadoChat').textContent = t;
+let sonando = null, separador = false;
+function bienvenida() {
+  $('mensajes').innerHTML = '<div class="bienvenida"><svg viewBox="0 0 24 24"><path d="M3 10v4h4l10 5V5L7 10zM7 14l2 6h3l-2-5M20 9l2-1M20 12h2M20 15l2 1"/></svg><div><b>Bienvenido a Doble Tres</b><span>¡Que empiece la partida!</span></div></div>';
+  separador = false;
+}
+function cara(m) {
+  const d = document.createElement('div'), p = window.DT_GENTE?.()?.gente.find(x => x.id === m.de);
+  d.className = 'cara';
+  const img = p && (window.DT_FOTO?.(p.f) || window.DT_CARA?.(p.av || '0,3,3,0,2,2,2'));
+  if (img) d.style.backgroundImage = `url(${img})`; else d.textContent = String(m.n || '?')[0].toUpperCase();
+  return d;
+}
+function reproductor(m) {
+  const caja = document.createElement('div'), b = document.createElement('button'), ondas = document.createElement('span'), dur = document.createElement('small');
+  caja.className = 'nota'; ondas.className = 'ondas';
+  b.type = 'button'; b.textContent = '▶'; b.setAttribute('aria-label', 'Escuchar nota de voz');
+  const barras = [...Array(22)].map((_, i) => { const x = document.createElement('i'); x.style.height = 6 + (m.a.charCodeAt(m.a.length - 8 - i * 37 & 1023) % 22) + 'px'; return x; });
+  ondas.append(...barras);
+  const s = Math.min(30, Math.max(1, Math.round(+m.d) || 1));
+  dur.textContent = '0:' + String(s).padStart(2, '0');
+  const audio = new Audio(m.a);
+  const parar = () => { b.textContent = '▶'; barras.forEach(x => x.classList.remove('ya')); };
+  audio.onended = audio.onpause = parar;
+  audio.ontimeupdate = () => { const n = Math.ceil(audio.currentTime / s * barras.length); barras.forEach((x, i) => x.classList.toggle('ya', i < n)); };
+  b.onclick = () => {
+    if (!audio.paused) return audio.pause();
+    sonando?.pause(); sonando = audio; audio.currentTime = 0; b.textContent = '❚❚';
+    audio.play().catch(() => { parar(); estadoChat('Este teléfono no puede reproducir esa nota.'); });
+  };
+  caja.append(b, ondas, dur);
+  return caja;
+}
 function mostrar(m, nuevo) {
   if (!m || typeof m.t !== 'string') return;
-  const p = document.createElement('p'), b = document.createElement('b');
-  b.textContent = String(m.n).slice(0, 12) + ': ';
-  b.style.color = /^#[0-9a-f]{6}$/i.test(m.c) ? m.c : '#ffd43b';
-  b.style.textShadow = '0 0 2px #fff';
-  p.append(b, m.t.slice(0, 120));
-  $('mensajes').append(p);
-  $('mensajes').scrollTop = $('mensajes').scrollHeight;
-  if (nuevo && m.de !== S.miId && $('chat').classList.contains('oculto')) {
-    sinLeer++; globo();
+  const mio = m.de === S.miId;
+  if (nuevo && !mio && !separador) {
+    separador = true;
+    $('mensajes').insertAdjacentHTML('beforeend', '<div class="nuevos">Nuevo mensaje</div>');
   }
+  const fila = document.createElement('div'), g = document.createElement('div'), b = document.createElement('b'), t = document.createElement('time');
+  fila.className = 'msg' + (mio ? ' mio' : ''); g.className = 'burbuja';
+  b.textContent = String(m.n).slice(0, 15);
+  t.textContent = hora(m.h);
+  g.append(b, audioOk(m.a) ? reproductor(m) : m.t.slice(0, 120), t);
+  fila.append(cara(m), g);
+  $('mensajes').append(fila);
+  $('mensajes').scrollTop = $('mensajes').scrollHeight;
+  if (nuevo && !mio && $('chat').classList.contains('oculto')) { sinLeer++; globo(); }
   if (nuevo) document.dispatchEvent(new CustomEvent('dt-mensaje', { detail: m }));
 }
-function enviar(texto) {
+function enviar(texto, nota) {
   const t = texto.trim().slice(0, 120);
   if (!S || !t) return;
-  S.F.set(S.F.push(ref('chat')), { de: S.miId, n: S.nombre(), c: S.color(), t, h: Date.now() })
-    .catch(() => cartel('No se envió el mensaje.'));
+  S.F.set(S.F.push(ref('chat')), { de: S.miId, n: S.nombre(), c: S.color(), t, h: Date.now(), ...nota })
+    .then(() => estadoChat(''))
+    .catch(() => estadoChat('No se envió el mensaje.'));
 }
-$('formChat').onsubmit = e => { e.preventDefault(); enviar($('texto').value); $('texto').value = ''; };
-['👍', '😂', '😮', '¡Buena!', 'Apúrate', 'Paso'].forEach(t => {
-  const b = document.createElement('button');
-  b.type = 'button'; b.textContent = t; b.onclick = () => enviar(t);
-  $('rapidos').append(b);
-});
-$('abrirChat').onclick = () => { $('chat').classList.toggle('oculto'); sinLeer = 0; globo(); };
+
+// ---------- Notas de voz (máximo 30 segundos) ----------
+let grabador = null, pidiendo = false;
+const boton = () => {
+  const escribiendo = !grabador && $('texto').value.trim();
+  $('grabar').innerHTML = escribiendo || grabador ? dibujoEnviar : dibujoMicro;
+  $('grabar').classList.toggle('grabando', !!grabador);
+  $('grabar').setAttribute('aria-label', escribiendo ? 'Enviar mensaje' : grabador ? 'Enviar nota de voz' : 'Grabar nota de voz');
+};
+async function grabar() {
+  if (!navigator.mediaDevices || !window.MediaRecorder) return estadoChat('Este navegador no permite notas de voz.');
+  const sala = S;
+  let pista;
+  try { pista = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { return estadoChat('Debes permitir el micrófono.'); }
+  const soltar = () => pista.getTracks().forEach(t => t.stop());
+  if (S !== sala || $('chat').classList.contains('oculto')) return soltar();
+  const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(x => MediaRecorder.isTypeSupported(x));
+  const r = new MediaRecorder(pista, { ...(tipo && { mimeType: tipo }), audioBitsPerSecond: 24000 });
+  const trozos = [], inicio = Date.now();
+  const reloj = setInterval(() => {
+    const s = Math.floor((Date.now() - inicio) / 1000);
+    estadoChat(`Grabando 0:${String(s).padStart(2, '0')} · toca el botón rojo para enviar`);
+    if (s >= 30) r.stop();
+  }, 250);
+  r.ondataavailable = e => trozos.push(e.data);
+  r.onstop = () => {
+    clearInterval(reloj); soltar(); grabador = null; boton(); estadoChat('');
+    const dur = Math.round((Date.now() - inicio) / 1000);
+    if (r.cancelada || S !== sala || dur < 1) return;
+    const lector = new FileReader();
+    lector.onload = () => audioOk(lector.result) && S === sala ? (estadoChat('Enviando…'), enviar('Nota de voz', { a: lector.result, d: Math.min(dur, 30) })) : estadoChat('No se pudo preparar la nota.');
+    lector.readAsDataURL(new Blob(trozos, { type: (r.mimeType || tipo).split(';')[0] }));
+  };
+  grabador = r; r.start(); boton();
+}
+const cancelarNota = () => { if (grabador) { grabador.cancelada = true; grabador.stop(); } };
+$('grabar').onclick = async () => {
+  if (grabador) return grabador.stop();
+  if ($('texto').value.trim()) return $('formChat').requestSubmit();
+  if (pidiendo || !S) return;
+  pidiendo = true;
+  try { await grabar(); } finally { pidiendo = false; }
+};
+$('texto').oninput = boton;
+$('formChat').onsubmit = e => { e.preventDefault(); enviar($('texto').value); $('texto').value = ''; boton(); };
+boton();
+
+// ---------- Frases rápidas y emojis ----------
+function panelRapido(lista, alTocar, nombre) {
+  const caja = $('rapidos'), abierto = !caja.classList.contains('oculto') && caja.dataset.tipo === nombre;
+  caja.dataset.tipo = nombre;
+  caja.replaceChildren(...lista.map(t => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = t; b.onclick = () => { alTocar(t); caja.classList.add('oculto'); };
+    return b;
+  }));
+  caja.classList.toggle('oculto', abierto);
+}
+$('masChat').onclick = () => panelRapido(['¡Buena!', 'Apúrate', 'Paso', 'Te toca', '¡Otra partida!'], enviar, 'frases');
+$('caritas').onclick = () => panelRapido(['👍', '😂', '😮', '💪', '🔥', '😎', '😢', '👏'], t => { $('texto').value = ($('texto').value + t).slice(0, 120); boton(); }, 'emojis');
+
+const cerrarChat = () => { cancelarNota(); sonando?.pause(); $('chat').classList.add('oculto'); $('rapidos').classList.add('oculto'); };
+$('chat').querySelector('.cerrarX').onclick = cerrarChat;
+$('abrirChat').onclick = () => { $('chat').classList.remove('oculto'); sinLeer = 0; globo(); $('mensajes').scrollTop = $('mensajes').scrollHeight; };
 
 // ---------- Voz (directa entre teléfonos; Firebase solo los presenta) ----------
 let micro = null, miSesion = '', pares = {}, apagarVoz = [];
@@ -180,8 +316,8 @@ function salir() {
   salirVoz();
   apagar.splice(0).forEach(f => f());
   S = null; sinLeer = 0; globo();
-  $('mensajes').innerHTML = '';
-  $('chat').classList.add('oculto'); $('botonesChat').classList.add('oculto');
+  cerrarChat(); bienvenida(); estadoChat('');
+  $('botonesChat').classList.add('oculto');
   document.body.classList.remove('enSala');
 }
 document.addEventListener('dt-sala', () => {

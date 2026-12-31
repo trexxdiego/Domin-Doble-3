@@ -59,7 +59,7 @@ $('acerca').querySelector('.panel').innerHTML = `<h3>Acerca de</h3><div class="t
 <h4>Contacto</h4>
 <a class="contacto" href="mailto:${CORREO}">${sobre}<span>${CORREO}</span></a>
 <a class="contacto wa" href="https://wa.me/${NUMERO}" target="_blank" rel="noopener">${globo}<span>WhatsApp: +53 5913 7845</span></a>
-</div><small>Versión 1.5</small><button type="button">Cerrar</button>`;
+</div><small>Versión 1.6</small><button type="button">Cerrar</button>`;
 $('acerca').querySelector('button').onclick = () => $('acerca').classList.add('oculto');
 // Si subes un archivo whatsapp.png (icono oficial), se usa en el botón
 const icono = new Image();
@@ -69,6 +69,7 @@ icono.src = 'whatsapp.png';
 
 // ---------- Novedades ----------
 const HISTORIA = [
+  ['1.6', ['Chat nuevo con bienvenida y notas de voz.', 'El creador puede expulsar jugadores.', 'Quien sale o pierde la señal deja la sala; en partida la IA toma su puesto.']],
   ['1.5', ['Nombres para la IA en línea.', 'Contacto e historia del proyecto en Acerca de.', 'Cómo jugar con ejemplos ilustrados.', 'Iconos trazados y fichas oscuras.', 'El juego se guarda en el teléfono.']],
   ['1.4', ['Nombres para la IA.', 'Jugadores en línea e invitaciones por enlace.', 'Fichas animadas en el inicio y apartado Acerca de.']],
   ['1.3', ['Regla de empate y nueva pantalla de perfil.']],
@@ -85,7 +86,7 @@ $('cambios').querySelector('.panel').innerHTML = '<h3>Novedades</h3><div class="
   HISTORIA.map(([v, l]) => `<h4>Versión ${v}</h4><ul>${l.map(t => `<li>${t}</li>`).join('')}</ul>`).join('') +
   '</div><button type="button">Entendido</button>';
 $('cambios').querySelector('button').onclick = () => $('cambios').classList.add('oculto');
-document.querySelectorAll('#ajustes small').forEach(s => { if (/versión/i.test(s.textContent)) s.textContent = 'Doble Tres · versión 1.5'; });
+document.querySelectorAll('#ajustes small').forEach(s => { if (/versión/i.test(s.textContent)) s.textContent = 'Doble Tres · versión 1.6'; });
 
 // ---------- Cómo jugar con ejemplos ----------
 const f = (a, b, acostada) => { const x = dibujar([a, b]); if (acostada) x.classList.add('acostada'); return x.outerHTML; };

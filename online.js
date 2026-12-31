@@ -18,7 +18,7 @@ panel.innerHTML = `<h3>Jugar online</h3>
     <div class="fila-jug"><input type="text" id="miNombre" maxlength="12" placeholder="Tu nombre"><input type="color" id="miColor" value="#1c7ed6"></div>
     <p><button id="crear">Crear sala</button></p>
     <div class="fila-jug"><input type="text" id="codigo" maxlength="5" placeholder="Código"><button id="entrar">Entrar</button></div>
-    <small>Si sales, la sala y tu puesto se conservan para que puedas volver.</small>
+    <small>Si sales de una partida, la IA juega por ti hasta que vuelvas.</small>
   </div>
   <div id="espera" class="oculto"><p>Código de la sala</p><h2 id="verCodigo"></h2><p id="lista"></p><p id="estadoSala"></p><button id="comenzar">Empezar partida</button><button id="reconectar" class="oculto">Reconectar</button></div>
   <p id="error" role="status"></p><button id="cerrarOnline">Volver</button>`;
@@ -50,6 +50,7 @@ function actualizarPanel(d) {
   const conectados = gente.filter(p => p.online !== false);
   hostId = d.host; hayJuego = !!d.s;
   soyAnfitrion = d.host === miId || (!d.host && gente[0]?.id === miId);
+  sincronizarJugadores(d);
   $('lista').textContent = gente.map(p => `${p.n}${p.online === false ? ' (desconectado)' : ' (en línea)'}`).join(' · ');
   $('estadoSala').textContent = `${conectados.length} conectado(s) · ${gente.length}/4 puestos ocupados`;
   $('comenzar').classList.toggle('oculto', !soyAnfitrion || !!d.s);
@@ -69,6 +70,40 @@ async function marcarPresencia() {
   });
 }
 
+// Si un puesto cambia de dueño (persona <-> IA), se actualiza en plena partida
+function sincronizarJugadores(d) {
+  if (!d.s || !vistoSeq || jugadores.length !== gente.length) return;
+  let cambio = false;
+  gente.forEach((p, i) => {
+    const j = jugadores[i];
+    if (j.nombre === p.n && !j.ia === !p.ia) return;
+    Object.assign(j, { nombre: p.n, color: p.c, av: p.av, ia: p.ia || 0, foto: window.DT_FOTO?.(p.f) || '' });
+    cambio = true;
+  });
+  if (cambio) { claveVista = ''; pintar(); }
+}
+
+// En la sala de espera se quita el puesto; en plena partida lo toma la IA
+async function quitarPuesto(id) {
+  const jugando = hayJuego;
+  await F.runTransaction(jugadoresSala(), arr => {
+    if (!Array.isArray(arr)) return arr;
+    const i = arr.findIndex(p => p.id === id);
+    if (i < 0) return arr;
+    if (!jugando) arr.splice(i, 1);
+    else arr[i] = { id: 'ia-' + id, n: window.DT_NOMBRE_IA?.(i + 4) || 'Compu ' + (i + 1), c: arr[i].c, av: arr[i].av || '0,3,3,0,2,2,2', ia: 2, online: true };
+    return arr;
+  });
+  await F.remove(F.ref(db, 'salas/' + codigo + '/presencia/' + id));
+}
+window.DT_EXPULSAR = async id => {
+  if (!enLinea || !soyAnfitrion || id === miId) return;
+  try {
+    await F.set(F.ref(db, 'salas/' + codigo + '/fuera/' + id), true);
+    await quitarPuesto(id);
+  } catch (e) { console.warn(e); cartel('No se pudo expulsar. Revisa las reglas de Firebase.'); }
+};
+
 function escuchar() {
   enLinea = true; window.DT14_ONLINE = true; desconectado = false;
   $('entrada').classList.add('oculto'); $('espera').classList.remove('oculto');
@@ -82,7 +117,10 @@ function escuchar() {
   unsubSala = F.onValue(sala(), snap => {
     const d = snap.val();
     if (!d) { error('Esta sala ya no existe.'); return; }
+    if (d.fuera?.[miId]) { salirLocal('El creador de la sala te sacó.'); $('salaOnline').classList.remove('oculto'); return; }
     actualizarPanel(d);
+    // Me quitaron por estar desconectado: volver a entrar
+    if (!desconectado && miLugar() < 0) { salirLocal(''); $('salaOnline').classList.remove('oculto'); $('codigo').value = codigo; $('entrar').click(); return; }
     if (d.s) {
       try { recibir(typeof d.s === 'string' ? JSON.parse(d.s) : d.s); }
       catch (e) { error('No se pudo leer el estado de la partida.'); }
@@ -111,12 +149,16 @@ $('crear').onclick = () => intentar(async () => {
 $('entrar').onclick = () => intentar(async () => {
   codigo = $('codigo').value.toUpperCase().replace(/[^A-Z]/g, '').slice(0,5);
   if (codigo.length !== 5) { error('Escribe un código de cinco letras.'); return; }
+  if ((await F.get(F.ref(db, 'salas/' + codigo + '/fuera/' + miId))).val()) { error('Te sacaron de esa sala.'); return; }
   const r = await F.runTransaction(sala(), d => {
     // Firebase llama primero con null (aún no leyó la sala): no cancelar ahí
     if (!d) return d;
     d.j = Array.isArray(d.j) ? d.j : Object.values(d.j || {});
     const i = d.j.findIndex(p => p.id === miId);
     if (i >= 0) { d.j[i] = { ...d.j[i], ...yo() }; return d; }
+    // Recuperar el puesto que la IA estaba jugando por mí
+    const k = d.j.findIndex(p => p.id === 'ia-' + miId);
+    if (k >= 0) { d.j[k] = yo(); return d; }
     if (d.s || d.j.length >= 4) return;
     d.j.push(yo()); return d;
   });
@@ -208,22 +250,28 @@ async function salirSala() {
   desconectado = true;
   if (unsubConexion) { unsubConexion(); unsubConexion = null; }
   try {
-    await F.update(onlineRef(), { online:false, visto:F.serverTimestamp() });
-    await F.runTransaction(jugadoresSala(), arr => {
-      if (!Array.isArray(arr)) return arr;
-      const i=arr.findIndex(p=>p.id===miId); if(i>=0) arr[i]={...arr[i],online:false,visto:Date.now()}; return arr;
-    });
+    await F.onDisconnect(onlineRef()).cancel();
     if (soyAnfitrion) await F.set(F.ref(db,'salas/'+codigo+'/host'), gente.find(p=>p.id!==miId && !p.ia && p.online!==false)?.id || miId);
+    // Dejar de escuchar antes de quitarme, para no intentar volver a entrar
+    if (unsubSala) { unsubSala(); unsubSala=null; }
+    await quitarPuesto(miId);
   } catch(e) { console.warn(e); }
+  salirLocal('Has salido de la sala.');
+}
+function salirLocal(mensaje) {
+  desconectado = true;
+  if (unsubConexion) { unsubConexion(); unsubConexion = null; }
+  if (presenceRef) F.onDisconnect(presenceRef).cancel().catch(() => {});
   if (unsubSala) { unsubSala(); unsubSala=null; }
-  vistoSeq=''; miSeq=''; rondaVista=0; ronda=0; // para volver a ver la partida al reentrar
+  vistoSeq=''; miSeq=''; rondaVista=0; ronda=0; claveVista=''; // para volver a ver la partida al reentrar
   window.DT_SALA = null; document.dispatchEvent(new Event('dt-fuera'));
   $('entrada').classList.remove('oculto'); $('espera').classList.add('oculto'); $('codigo').value = codigo; // para volver sin recargar
   $('reiniciar').classList.remove('oculto'); $('seguir').classList.add('oculto');
   enLinea=false; window.DT14_ONLINE = false; $('juego').classList.add('oculto'); $('inicio').classList.remove('oculto'); $('salaOnline').classList.add('oculto');
-  error('Has salido. La sala y tu puesto se conservan; puedes volver con el mismo código.');
+  error(mensaje);
+  if (mensaje) cartel(mensaje);
 }
-$('salir').onclick = () => preguntar('¿Salir de la sala? Tu puesto y la sala se conservarán para que puedas volver.', salirSala);
+$('salir').onclick = () => preguntar('¿Salir de la sala? La IA jugará tu puesto; puedes volver con el mismo código.', salirSala);
 $('cerrarOnline').onclick = () => { if (enLinea) salirSala(); else $('salaOnline').classList.add('oculto'); };
 $('reconectar').onclick = () => intentar(async()=>{ await marcarPresencia(); desconectado=false; error('Reconectado.'); escuchar(); });
 
@@ -241,10 +289,15 @@ $('comenzar').onclick = async () => {
 };
 // La IA la mueve el teléfono del anfitrión; con reloj, también el turno de quien se desconectó
 let ausente = 0;
+const sinSenal = {};
 window.DT_GENTE = () => enLinea ? { gente, anfitrion: soyAnfitrion, jugando: hayJuego } : null;
 // Si quien creó la sala pierde la señal, pasa al siguiente conectado
 setInterval(() => {
   if (!enLinea || desconectado || !codigo) return;
+  if (soyAnfitrion) gente.forEach(p => {
+    sinSenal[p.id] = !p.ia && p.id !== miId && p.online === false ? (sinSenal[p.id] || 0) + 1 : 0;
+    if (sinSenal[p.id] === 20) { sinSenal[p.id] = 0; quitarPuesto(p.id).catch(e => console.warn(e)); }
+  });
   const h = gente.find(p => p.id === hostId);
   sinHost = h && h.online === false ? sinHost + 1 : 0;
   if (sinHost >= 3 && gente.find(p => !p.ia && p.online !== false)?.id === miId) { sinHost = 0; F.set(F.ref(db, 'salas/' + codigo + '/host'), miId).catch(() => {}); }
