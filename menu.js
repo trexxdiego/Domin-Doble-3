@@ -65,7 +65,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <h4>Fin de la ronda</h4>
     <p>Termina cuando alguien se queda sin fichas o cuando nadie puede tirar (trancado).</p>
     <h4>Puntos</h4>
-    <p>Se suman los puntos de las fichas que les quedan a <b>todos</b>, y ese total se lo anota quien tenga más puntos en la mano. El 🧍 marca a quien va con más puntos en la partida.</p>
+    <p>Se suman los puntos de las fichas que les quedan a <b>todos</b>, y ese total se lo anota quien tenga más puntos en la mano. Si hay empate, se reparte en partes iguales entre los empatados. El 🧍 marca a quien va con más puntos en la partida.</p>
   </div>
   <button data-cerrar>Entendido</button>
 </div></div>`);

@@ -22,9 +22,9 @@ css.textContent = `#juego .marca small{display:none}
 document.head.append(css);
 
 // Versión: solo en Ajustes y Novedades
-$('cerrar').insertAdjacentHTML('beforebegin', '<small>Doble Tres · versión 1.2</small>');
-document.querySelector('#cambios h3').textContent = 'Novedades · Versión 1.2';
-document.querySelector('#cambios ul').insertAdjacentHTML('afterbegin', '<li>Sala online nueva, foto propia, regreso automático a tu partida y aviso de trampas.</li>');
+$('cerrar').insertAdjacentHTML('beforebegin', '<small>Doble Tres · versión 1.3</small>');
+document.querySelector('#cambios h3').textContent = 'Novedades · Versión 1.3';
+document.querySelector('#cambios ul').insertAdjacentHTML('afterbegin', '<li>Regla de empate y nueva pantalla de perfil.</li><li>Sala online nueva, foto propia, regreso automático a tu partida y aviso de trampas.</li>');
 
 // Foto propia (se reduce a 128 px y se guarda con la cuenta)
 $('perfilNombre')?.insertAdjacentHTML('afterend', '<div id="miFoto"></div><div class="barra"><button type="button" id="subirFoto">Subir foto</button><button type="button" id="quitarFoto">Quitar foto</button></div><input type="file" accept="image/*" id="archivoFoto" class="oculto">');

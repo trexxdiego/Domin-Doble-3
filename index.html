@@ -580,20 +580,24 @@ function siguiente() {
 
 function terminar() {
   const manos = jugadores.map(p => p.mano.reduce((s, f) => s + f[0] + f[1], 0));
-  const peor = manos.indexOf(Math.max(...manos));
+  const max = Math.max(...manos);
   const total = manos.reduce((s, x) => s + x, 0);
-  jugadores.forEach((p, i) => p.rondas.push(i === peor ? total : 0));
-  jugadores[peor].puntos += total;
+  // Empate: quienes tienen más puntos en la mano se reparten el total a partes iguales
+  const peores = jugadores.filter((p, i) => manos[i] === max);
+  const parte = Math.ceil(total / peores.length);
+  jugadores.forEach(p => { const n = peores.includes(p) ? parte : 0; p.rondas.push(n); p.puntos += n; });
   fin = true;
   pintar();
   $('mano').innerHTML = '';
   $('pasar').classList.add('oculto');
   $('seguir').classList.remove('oculto');
-  const p = jugadores[peor];
-  $('aviso').textContent = p.puntos >= META
-    ? `${p.nombre} llegó a ${p.puntos} y pierde la partida`
-    : `${p.nombre} pierde la ronda y suma ${total} puntos`;
-  $('seguir').textContent = p.puntos >= META ? 'Nueva partida' : 'Siguiente ronda';
+  const nombres = lista => lista.map(p => p.nombre).join(' y ');
+  const fuera = jugadores.filter(p => p.puntos >= META);
+  $('aviso').textContent = fuera.length
+    ? `${nombres(fuera)}: llegó a ${META} y pierde la partida`
+    : peores.length > 1 ? `Empate: ${nombres(peores)} suman ${parte} puntos cada uno`
+    : `${peores[0].nombre} pierde la ronda y suma ${total} puntos`;
+  $('seguir').textContent = fuera.length ? 'Nueva partida' : 'Siguiente ronda';
 }
 
 $('seguir').onclick = () => {
@@ -613,6 +617,7 @@ $('seguir').onclick = () => {
   <script src="cuenta.js"></script>
   <script src="v1.js"></script>
   <script src="v2.js"></script>
+  <script src="perfil.js"></script>
   <script>
   // Logo propio (prueba las extensiones más comunes)
   (function probar(lista) {

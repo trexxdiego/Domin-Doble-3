@@ -100,16 +100,16 @@ const pintarBase=pintar;
 pintar=()=>{
  pintarBase();if(window.DT14_ONLINE===true)return;
  if(!fin){mostrado=false;return}if(mostrado)return;mostrado=true;
- const perdedor=jugadores.find(p=>p.puntos>=META);
+ const fuera=jugadores.filter(p=>p.puntos>=META),perdedor=fuera[0];
  const filas=jugadores.map(p=>`<tr><td>${limpio(p.nombre)}</td><td>${p.mano.reduce((s,f)=>s+f[0]+f[1],0)}</td><td>+${p.rondas[p.rondas.length-1]||0}</td><td><b>${p.puntos}</b></td></tr>`).join('');
  if(perdedor)anotar(perdedor);
- setTimeout(()=>{if($('juego').classList.contains('oculto'))return;ventana(`<h3>${perdedor?limpio(perdedor.nombre)+' pierde la partida':'Fin de la ronda'}</h3><table class="resultado"><tr><th>Jugador</th><th>En mano</th><th>Suma</th><th>Total</th></tr>${filas}</table>`)},window.DT_ESPERA_RESULTADO||650);
+ setTimeout(()=>{if($('juego').classList.contains('oculto'))return;ventana(`<h3>${perdedor?fuera.map(p=>limpio(p.nombre)).join(' y ')+' pierde la partida':'Fin de la ronda'}</h3><table class="resultado"><tr><th>Jugador</th><th>En mano</th><th>Suma</th><th>Total</th></tr>${filas}</table>`)},window.DT_ESPERA_RESULTADO||650);
 };
 function anotar(perdedor){
  const marcador=jugadores.map(p=>`${limpio(p.nombre)} ${p.puntos}`).join(', ');
  if(datos.historial[0]?.marcador===marcador)return;
- jugadores.filter(p=>!p.ia).forEach(p=>{const key=limpio(p.nombre),e=datos.stats[key]||{partidas:0,ganadas:0,perdidas:0};e.partidas++;p===perdedor?e.perdidas++:e.ganadas++;datos.stats[key]=e});
- datos.historial.unshift({fecha:new Date().toLocaleDateString('es'),perdio:limpio(perdedor.nombre),marcador});datos.historial.length=Math.min(20,datos.historial.length);guardar();
+ jugadores.filter(p=>!p.ia).forEach(p=>{const key=limpio(p.nombre),e=datos.stats[key]||{partidas:0,ganadas:0,perdidas:0};e.partidas++;p.puntos>=META?e.perdidas++:e.ganadas++;datos.stats[key]=e});
+ datos.historial.unshift({fecha:new Date().toLocaleDateString('es'),perdio:jugadores.filter(p=>p.puntos>=META).map(p=>limpio(p.nombre)).join(' y '),marcador});datos.historial.length=Math.min(20,datos.historial.length);guardar();
 }
 const estad=document.createElement('button');estad.textContent='📊 Estadísticas';estad.onclick=()=>ventana(`<h3>Estadísticas</h3><table class="resultado"><tr><th>Nombre</th><th>Partidas</th><th>Victorias</th><th>Derrotas</th></tr>${Object.entries(datos.stats).map(([n,e])=>`<tr><td>${limpio(n)}</td><td>${e.partidas}</td><td>${e.ganadas}</td><td>${e.perdidas}</td></tr>`).join('')}</table><h3>Historial</h3>${datos.historial.map(h=>`<p>${h.fecha}: perdió ${limpio(h.perdio)}<br><small>${limpio(h.marcador)}</small></p>`).join('')||'<p>Termina una partida para verla aquí.</p>'}`);
 $('empezar').parentElement.append(estad);

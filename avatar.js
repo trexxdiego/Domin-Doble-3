@@ -116,8 +116,8 @@ function armar() {
   };
 
   // Editor
-  const vista = estudio(170, 200);
-  vista.cam.position.set(0, -.35, 6.6); vista.cam.lookAt(0, -.55, 0);
+  const vista = estudio(140, 140);
+  vista.cam.position.set(0, .4, 3.8); vista.cam.lookAt(0, .4, 0);
   let mio = '0,1,1,0,0,1,0,0,0,0,0', cat = 0, figuraViva = null, giro = 0, saludo = 0;
   try { mio = normal(localStorage.getItem('dt-av') || mio).join(); } catch (e) {}
   const panel = document.querySelector('#personaje .panel');

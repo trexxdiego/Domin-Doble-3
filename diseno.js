@@ -131,7 +131,8 @@ function revelar() {
   capa.append(fin_, nota);
   despues(900 + conFichas.length * 650, () => {
     const manos = jugadores.map(p => p.mano.reduce((s, f) => s + f[0] + f[1], 0));
-    fin_.textContent = jugadores[manos.indexOf(Math.max(...manos))].nombre + ' suma ' + total + ' puntos';
+    const peores = jugadores.filter((p, i) => manos[i] === Math.max(...manos));
+    fin_.textContent = peores.length > 1 ? 'Empate: ' + peores.map(p => p.nombre).join(' y ') + ' suman ' + Math.ceil(total / peores.length) + ' cada uno' : peores[0].nombre + ' suma ' + total + ' puntos';
     fin_.scrollIntoView({ block: 'nearest' });
   });
   capa.onclick = () => capa.classList.add('oculto');

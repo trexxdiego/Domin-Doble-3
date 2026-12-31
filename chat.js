@@ -65,7 +65,12 @@ $('abrirChat').onclick = () => { $('chat').classList.toggle('oculto'); sinLeer =
 let micro = null, miSesion = '', pares = {}, apagarVoz = [];
 // TURN: retransmite la voz cuando los teléfonos no pueden conectarse directo (datos móviles).
 // Pega aquí tus credenciales: [{ urls: 'turn:SERVIDOR:3478', username: 'USUARIO', credential: 'CLAVE' }]
-const TURN = [];
+const TURN = [{
+  urls: ['turn:global.relay.metered.ca:80', 'turn:global.relay.metered.ca:80?transport=tcp',
+    'turn:global.relay.metered.ca:443', 'turns:global.relay.metered.ca:443?transport=tcp'],
+  username: 'e59f0789061e516497edf983',
+  credential: 'tGC34X06FdJD6iAq'
+}];
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, ...TURN] };
 // Si el teléfono bloqueó el audio, se reintenta con el siguiente toque
 document.addEventListener('pointerdown', () => Object.values(pares).forEach(p => { if (p.audio.srcObject && p.audio.paused) p.audio.play().catch(() => {}); }));
