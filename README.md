@@ -1,1 +1,1 @@
-# Doble Tres — Beta 14
+# Doble Tres — 1.3
