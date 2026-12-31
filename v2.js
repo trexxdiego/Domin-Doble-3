@@ -69,7 +69,7 @@ setInterval(() => {
   const s = window.DT_GENTE?.();
   if (!s || $('salaOnline').classList.contains('oculto')) return;
   const humanos = s.gente.filter(p => !p.ia), ia = s.jugando ? 0 : Math.min(+$('iaSala').value, 4 - humanos.length);
-  const lista = s.jugando ? s.gente : [...humanos, ...Array.from({ length: ia }, (_, i) => ({ n: 'Compu ' + (i + 1), ia: 2 }))];
+  const lista = s.jugando ? s.gente : [...humanos, ...Array.from({ length: ia }, (_, i) => ({ n: window.DT_NOMBRE_IA?.(i) || 'Compu ' + (i + 1), ia: 2 }))];
   const clave = JSON.stringify([lista, s.anfitrion, !!window.DT_CARA]);
   if (clave === antes) return;
   antes = clave;

@@ -231,7 +231,7 @@ $('comenzar').onclick = async () => {
   if (!soyAnfitrion) return;
   const humanos = gente.filter(p=>!p.ia), n = Math.min(+$('iaSala').value, 4 - humanos.length);
   if (humanos.filter(p=>p.online!==false).length + n < 2) return error('Hacen falta 2 jugadores: invita a alguien o añade IA.');
-  const bots = Array.from({length:n}, (_, i) => ({ id:'ia'+i, n:'Compu '+(i+1), c:['#f08c00','#9c36b5'][i], av:['0,3,3,0,2,2,2','1,4,3,6,4,4,3'][i], ia:2, online:true }));
+  const bots = Array.from({length:n}, (_, i) => ({ id:'ia'+i, n:window.DT_NOMBRE_IA?.(i) || 'Compu '+(i+1), c:['#f08c00','#9c36b5'][i], av:['0,3,3,0,2,2,2','1,4,3,6,4,4,3'][i], ia:2, online:true }));
   gente = [...humanos, ...bots];
   try { await F.set(jugadoresSala(), gente); } catch (e) { return error('No se pudo añadir la IA.'); }
   META = +$('metaSala').value; RELOJ = $('relojSala').checked;
