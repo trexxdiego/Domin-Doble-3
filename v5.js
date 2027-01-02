@@ -7,8 +7,8 @@ window.DT_AUTO = () => {
   const p = jugadores[turno];
   if (!p?.ia) return auto();
   const k = [turno, mesa.length, p.mano.length, jugadores.reduce((s, j) => s + j.rondas.length, 0)].join();
-  if (k !== clave) { // turno nuevo: piensa entre 3 y 5 segundos
-    clave = k; hora = Date.now() + 3000 + Math.random() * 2000;
+  if (k !== clave) { // turno nuevo: piensa unos 3 segundos
+    clave = k; hora = Date.now() + 2000;
     $('aviso').textContent = p.nombre + ' está pensando…';
     return;
   }
