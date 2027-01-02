@@ -1,6 +1,6 @@
 // Doble Tres: guarda el juego en el teléfono para abrirlo sin conexión.
-const CACHE = 'doble-tres-v4';
-const ARCHIVOS = ['./', 'index.html', 'avatar.js','beta14.js','boton.mp3','chat.js','cuenta.js','diseno.js','ficha.mp3','fondo.mp3','ganar.mp3','icono.png','icono512.png','intro.js','manifest.webmanifest','mensaje.mp3','menu.js','mini3d.js','online.js','paso.mp3','perder.mp3','perfil.js','revolver.mp3','tema.js','turno.mp3','v1.js','v2.js','v3.js','v4.js','sala.js'];
+const CACHE = 'doble-tres-v5';
+const ARCHIVOS = ['./', 'index.html', 'avatar.js','beta14.js','boton.mp3','chat.js','cuenta.js','diseno.js','ficha.mp3','fondo.mp3','ganar.mp3','icono.png','icono512.png','intro.js','manifest.webmanifest','mensaje.mp3','menu.js','mini3d.js','online.js','paso.mp3','perder.mp3','perfil.js','revolver.mp3','tema.js','turno.mp3','v1.js','v2.js','v3.js','v4.js','sala.js','extras.js','icono192.png','icono-maskable.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
