@@ -112,14 +112,14 @@ background:linear-gradient(90deg,#0000,#1e90ff,#fff,#ff2d55,#0000) bottom/100% 2
 ${icono('#ajustes h3', 'engrane', 46)}
 #ajustes .cerrarX{width:46px!important;height:46px;padding:0!important;border-radius:50%!important;font-size:20px;border:2px solid transparent!important;color:#fff!important;
 background:linear-gradient(#101624,#101624) padding-box,linear-gradient(90deg,#1e90ff,#ff2d55) border-box!important}
-#ajustes section{background:linear-gradient(160deg,#1b2233,#0e121d);box-shadow:inset 0 1px 0 #ffffff26,0 4px 12px #0008}
+#ajustes section{align-self:stretch;width:100%;box-sizing:border-box;flex:none;background:linear-gradient(160deg,#1b2233,#0e121d);box-shadow:inset 0 1px 0 #ffffff26,0 4px 12px #0008}
 #ajustes h4 .ico{width:30px;height:30px;color:#dfe6f3}
 ${icono(fila('madera'), 'paleta')}${icono(fila('velocidad'), 'medidor')}${icono(fila('tipoFicha'), 'capas')}
 ${icono('#ajustes section:nth-of-type(2) label', 'sonido', 30)}
 #ajustes section:nth-of-type(2) label{font-size:18px;font-weight:700}
 #muestraMadera,#muestraFicha{margin-left:0}
 #muestraMadera+select,#muestraFicha+select{margin-left:auto}
-#ajustes select{-webkit-appearance:none;appearance:none;width:132px;border-radius:99px;border:1px solid #ffffff55;color:#fff;font-size:14px;padding:11px 28px 11px 13px;
+#ajustes select{-webkit-appearance:none;appearance:none;width:140px;border-radius:99px;border:1px solid #ffffff55;color:#fff;font-size:14px;padding:11px 28px 11px 13px;
 background:${svg(I.abajo)} right 9px center/16px no-repeat,linear-gradient(180deg,#2b3449,#141a28)}
 #ajustes section button,#cerrar{display:flex!important;align-items:center;justify-content:center;gap:12px;min-height:48px;font-size:16px;box-shadow:-3px 0 10px #1e90ff44,3px 0 10px #ff2d5544!important}
 ${icono('#ajustes section button:not(:has(svg))', 'nota', 22)}
@@ -128,5 +128,39 @@ ${icono('#ajustes section button:not(:has(svg))', 'nota', 22)}
 ${icono('#cerrar', 'listo', 24)}
 #ajustes section small{display:flex;align-items:center;gap:10px}
 #ajustes section small::before,#ajustes section small::after{content:"";flex:1;height:1px;background:#ffffff44}`;
+document.head.append(css);
+})();
+
+// ---------- Compacto, y opciones de partida solo en el tablero ----------
+(() => {
+const panel = $('ajustes').querySelector('.panel');
+const version = panel.querySelector('section small');
+const dePartida = [...panel.querySelectorAll('section')].slice(2);
+$('cerrar').before(version); // la versión se ve siempre
+const revisar = () => {
+  const jugando = !$('juego').classList.contains('oculto');
+  dePartida.forEach(s => s.style.display = jugando ? '' : 'none');
+};
+new MutationObserver(revisar).observe($('ajustes'), { attributes: true, attributeFilter: ['class'] });
+new MutationObserver(revisar).observe($('juego'), { attributes: true, attributeFilter: ['class'] });
+revisar();
+const css = document.createElement('style');
+css.textContent = `
+#ajustes .panel{width:min(86vw,340px);max-height:84vh;padding:10px;border-radius:22px}
+#ajustes h3{font-size:24px;gap:9px;margin:0 0 4px;padding:4px 36px 8px 0}
+#ajustes h3::before{width:30px;height:30px}
+#ajustes .cerrarX{width:34px!important;height:34px;font-size:15px}
+#ajustes section{padding:6px 10px;margin:6px 0;border-radius:15px}
+#ajustes h4{font-size:14px;margin:0 0 3px}#ajustes h4 .ico{width:21px;height:21px}
+#ajustes label{font-size:12.5px;margin:4px 0;gap:6px}
+#ajustes label::before{width:19px!important;height:19px!important}
+#ajustes section:nth-of-type(2) label{font-size:14px}
+#ajustes select{width:124px;font-size:12px;padding:6px 24px 6px 10px}
+#muestraMadera{width:23px;height:23px}#muestraFicha{zoom:.42}
+#ajustes section button,#cerrar{min-height:34px;margin:5px 0;padding:6px 12px;font-size:13px}
+#cerrar{width:60%!important;margin:6px auto 0!important}
+#ajustes>.panel>small{display:block;text-align:center;font-size:11px;opacity:.6;margin:4px 0}
+#accionesPartida{margin:4px 0;gap:6px;flex-wrap:nowrap}#accionesPartida button{padding:7px 10px!important;font-size:12px!important;min-height:34px;margin:0}
+#ajustes .panel{gap:0!important}`;
 document.head.append(css);
 })();

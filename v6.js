@@ -110,15 +110,24 @@ barra.id = 'reacciones';
 setInterval(() => barra.classList.toggle('oculto', !enJuego() || !window.DT_SALA || !!document.querySelector('.modal:not(.oculto)')), 600);
 document.addEventListener('dt-mensaje', e => {
   if (!['👏', '😂', '😮', '😡', '🔥'].includes(e.detail?.t) || !enJuego()) return;
-  const d = nuevo('', 'globoR');
-  d.textContent = e.detail.t + ' ' + e.detail.n;
+  const m = e.detail;
+  let i = jugadores.findIndex(p => p.nombre === m.n && p.color === m.c);
+  if (i < 0) i = jugadores.findIndex(p => p.nombre === m.n);
+  $('globo' + i)?.remove(); // sin el globo de mensaje, solo el emoji
+  const foto = document.querySelectorAll('#marcador .jug .foto')[i];
+  if (!foto) return;
+  const r = foto.getBoundingClientRect(), d = nuevo('', 'globoR');
+  d.textContent = m.t;
+  d.style.left = (r.right - 22) + 'px';
+  d.style.top = (r.top - 16) + 'px';
+  d.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 300);
   setTimeout(() => d.remove(), 2000);
 });
 
 const css = document.createElement('style');
-css.textContent = `#reacciones{position:fixed;left:4px;top:32%;display:flex;flex-direction:column;gap:4px;z-index:5}
-#reacciones.oculto{display:none}#reacciones button{padding:6px;font-size:18px}
-.globoR{position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:30;font-size:28px;background:#000c;padding:8px 16px;border-radius:99px;pointer-events:none}
+css.textContent = `#reacciones{position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;gap:6px;z-index:5}
+#reacciones.oculto{display:none}#reacciones button{width:42px;height:42px;padding:0;margin:0;font-size:20px;border-radius:50%}
+.globoR{position:fixed;z-index:9;font-size:34px;line-height:1;background:none;border:0;box-shadow:none;pointer-events:none}
 .mesaT,.manoT{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:70px}`;
 document.head.append(css);
 
